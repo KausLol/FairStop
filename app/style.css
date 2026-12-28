@@ -13,7 +13,7 @@
 body {
   margin: 0;
   color: var(--dark);
-  font-family: "Outfit Variable", system-ui, sans-serif;
+  font-family: var(--font-sans), system-ui, -apple-system, sans-serif;
   font-size: 14px;
   -webkit-font-smoothing: antialiased;
 }
@@ -66,17 +66,17 @@ h2,
 h3,
 strong,
 b {
-  font-weight: 680;
+  font-weight: 600;
 }
 h1 {
   font-size: clamp(26px, 2.25vw, 35px);
   line-height: 1.18;
-  letter-spacing: -0.036em;
-  font-weight: 740;
+  letter-spacing: -0.02em;
+  font-weight: 700;
 }
 h2 {
   font-size: 18px;
-  letter-spacing: -0.035em;
+  letter-spacing: -0.015em;
 }
 h3 {
   font-size: 16px;
@@ -130,7 +130,7 @@ nav button {
   box-shadow:
     0 2px 7px #1d25501a,
     0 6px 16px #18285008;
-  font-weight: 550;
+  font-weight: 500;
 }
 nav button:hover {
   background: var(--wash);
@@ -242,7 +242,7 @@ aside {
 .personTop button {
   color: #585e73;
   font-size: 13px;
-  font-weight: 550;
+  font-weight: 500;
 }
 .personTop button:hover {
   color: var(--accent);
@@ -268,7 +268,7 @@ aside {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-weight: 530;
+  font-weight: 500;
 }
 .dest svg,
 .inputline svg {
@@ -425,7 +425,8 @@ aside {
 }
 .budget input {
   flex: 1;
-  font-weight: 650;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
   outline: none;
 }
 .budget small {
@@ -435,13 +436,13 @@ aside {
   width: 100%;
   gap: 9px;
   margin-top: 23px;
-  font-weight: 650;
+  font-weight: 600;
   font-size: 13.5px;
 }
 .assumptions span {
   font-size: 12px;
   color: var(--muted);
-  font-weight: 450;
+  font-weight: 400;
 }
 .bottom {
   padding: 18px var(--pad) 23px;
@@ -455,7 +456,7 @@ aside {
   width: 100%;
   border-radius: 12px;
   gap: 12px;
-  font-weight: 680;
+  font-weight: 600;
   font-size: 16px;
 }
 .primary:hover {
@@ -537,7 +538,7 @@ aside {
 }
 .station {
   color: #313b54;
-  font-weight: 680;
+  font-weight: 600;
   font-size: 12px;
   text-shadow:
     0 1px 2px white,
@@ -590,7 +591,7 @@ aside {
   gap: 7px;
   height: 36px;
   padding: 0 15px;
-  font-weight: 620;
+  font-weight: 600;
   font-size: 14px;
 }
 .toggle button.on {
@@ -691,7 +692,8 @@ aside {
   border: 2px solid white;
   box-shadow: 0 2px 5px #1b205640;
   border-radius: 24px;
-  font-weight: 680;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
   font-size: 12px;
   padding: 4px 8px;
   z-index: 1;
@@ -831,7 +833,7 @@ aside {
 .back {
   gap: 8px;
   color: var(--accent);
-  font-weight: 650;
+  font-weight: 600;
   margin-bottom: 20px;
 }
 .tabs {
@@ -869,7 +871,7 @@ aside {
   margin-top: 9px;
   color: var(--accent);
   font-size: 13px;
-  font-weight: 650;
+  font-weight: 600;
 }
 .busNumbers svg {
   flex: none;
@@ -987,7 +989,7 @@ summary {
   width: 34px;
   padding: 0;
   justify-content: center;
-  font-weight: 740;
+  font-weight: 700;
 }
 .toggle.routeToggle button[aria-pressed="true"][data-person] {
   color: white;
