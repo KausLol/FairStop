@@ -5,7 +5,5 @@ __pycache__/
 node_modules/
 .pytest_cache/
 *.tsbuildinfo
-data/compiled/
-public/network.json
 *.log
 .ruff_cache/
