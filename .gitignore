@@ -1,0 +1,11 @@
+/data/raw/
+__pycache__/
+.venv/
+.next/
+node_modules/
+.pytest_cache/
+*.tsbuildinfo
+data/compiled/
+public/network.json
+*.log
+.ruff_cache/
