@@ -1,6 +1,15 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Link2, HelpCircle, Github, X, Check, Copy } from "lucide-react";
+import {
+  Link2,
+  HelpCircle,
+  Github,
+  X,
+  Check,
+  Copy,
+  Sun,
+  Moon,
+} from "lucide-react";
 import {
   Query,
   Catalog,
@@ -47,6 +56,21 @@ export default function FairStop({
   initial: Catalog | null;
   overview: Overview;
 }) {
+  const [dark, setDark] = useState(false);
+  useEffect(() => {
+    setDark(document.documentElement.dataset.theme === "dark");
+  }, []);
+  const themeLabel = dark ? "Switch to light mode" : "Switch to dark mode";
+  function toggleTheme() {
+    const theme = dark ? "light" : "dark";
+    document.documentElement.dataset.theme = theme;
+    setDark(!dark);
+    try {
+      localStorage.setItem("fairstop-theme", theme);
+    } catch {
+      // The current tab can still change themes without persistent storage.
+    }
+  }
   const [c, setC] = useState<Catalog>(initial ?? emptyCatalog),
     [catalogFailed, setCatalogFailed] = useState(false),
     [attempt, setAttempt] = useState(0),
@@ -247,6 +271,14 @@ export default function FairStop({
             <Link2 size={17} />
             <span>Share</span>
           </button>
+          <button
+            className="themeButton"
+            aria-label={themeLabel}
+            title={themeLabel}
+            onClick={toggleTheme}
+          >
+            {dark ? <Sun size={19} /> : <Moon size={19} />}
+          </button>
           <a
             className="github"
             href="https://github.com/KausLol/FairStop"
@@ -315,6 +347,7 @@ export default function FairStop({
           )}
         </aside>
         <MapPanel
+          dark={dark}
           overview={overview}
           c={c}
           catalogFailed={catalogFailed}

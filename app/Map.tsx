@@ -4,7 +4,11 @@ import { plane, useMapCamera } from "./mapCamera";
 import { boundsOf, fitJourney, journeyLayers, trace } from "./journeyMap";
 import type { Overview } from "./overview";
 import type maplibregl from "maplibre-gl";
-import type { LayerSpecification, StyleSpecification } from "maplibre-gl";
+import type {
+  ExpressionSpecification,
+  LayerSpecification,
+  StyleSpecification,
+} from "maplibre-gl";
 import {
   TrainFront,
   IndianRupee,
@@ -26,17 +30,30 @@ import {
   pinColors,
 } from "./model";
 
-const rail = "#495a76";
+// Light and dark colours are shared by both renderers and the legend.
+const rail = ["#495a76", "#b8b8b8"] as const;
+const land = ["#d9e8d4", "#2a2a2a"] as const;
+const water = ["#b8dce6", "#090909"] as const;
+const street = ["#fff", "#333333"] as const;
 const metroLines = [
-  ["l1", "1", "#2179ce"],
-  ["2a", "2A", "#d59e0c"],
-  ["2b", "2B", "#db671e"],
-  ["l3", "3", "#008d86"],
-  ["7", "7", "#dc4351"],
-  ["9", "9", "#b5348c"],
-  ["nm1", "NM1", "#8041b6"],
+  ["l1", "1", ["#2179ce", "#62adf5"]],
+  ["2a", "2A", ["#d59e0c", "#e7bf4f"]],
+  ["2b", "2B", ["#db671e", "#ed904f"]],
+  ["l3", "3", ["#008d86", "#40bfaf"]],
+  ["7", "7", ["#dc4351", "#f07780"]],
+  ["9", "9", ["#b5348c", "#df75b7"]],
+  ["nm1", "NM1", ["#8041b6", "#bb90ed"]],
 ] as const;
-const ink = ["#e5e7ff", "#c0c5fc", "#969afa", "#5d5bd9", "#37338d"];
+function paint([day, night]: readonly [
+  string,
+  string,
+]): ExpressionSpecification {
+  return ["case", ["==", ["global-state", "dark"], true], night, day];
+}
+const rentBands = [
+  ["#e5e7ff", "#c0c5fc", "#969afa", "#5d5bd9", "#37338d"],
+  ["#ede3ff", "#d6bcff", "#b692ed", "#7747bb", "#502d81"],
+];
 const bands = ["<40k", "40–55k", "55–70k", "70–85k", "85k+"];
 const main =
   "TNA BA ADH DR GC VSH BVI CSMT CCG CLA CMBR BSR GMN PNVL NEU KYN MIRA MDD VK MLND DI BEPR MMCT VR AIRL BND STC".split(
@@ -63,35 +80,38 @@ function baseLayers(source: "local" | "detail"): LayerSpecification[] {
       ...baseLayer("landcover"),
       type: "fill",
       filter: ["in", "class", "wood", "grass", "farmland"],
-      paint: { "fill-color": "#d9e8d4" },
+      paint: { "fill-color": paint(land) },
     },
     {
       ...baseLayer("park"),
       type: "fill",
-      paint: { "fill-color": "#dbead6", "fill-opacity": 0.8 },
+      paint: {
+        "fill-color": paint(["#dbead6", "#303030"]),
+        "fill-opacity": 0.8,
+      },
     },
     {
       ...baseLayer("water"),
       type: "fill",
-      paint: { "fill-color": "#b8dce6", "fill-antialias": false },
+      paint: { "fill-color": paint(water), "fill-antialias": false },
     },
     {
       ...baseLayer("waterway"),
       type: "line",
-      paint: { "line-color": "#b8dce6", "line-width": 1 },
+      paint: { "line-color": paint(water), "line-width": 1 },
     },
     {
       ...baseLayer("building"),
       type: "fill",
       minzoom: 14,
-      paint: { "fill-color": "#e3e3dc" },
+      paint: { "fill-color": paint(["#e3e3dc", "#272727"]) },
     },
     {
       ...baseLayer("transportation"),
       type: "line",
       filter: ["!in", "class", "rail", "transit", "ferry", "aerialway"],
       paint: {
-        "line-color": "#fff",
+        "line-color": paint(street),
         "line-width": ["interpolate", ["linear"], ["zoom"], 10, 1, 15, 5],
       },
     },
@@ -101,7 +121,7 @@ function baseLayers(source: "local" | "detail"): LayerSpecification[] {
       type: "line",
       filter: ["in", "class", "primary", "trunk", "motorway", "secondary"],
       paint: {
-        "line-color": "#e0d9c5",
+        "line-color": paint(["#e0d9c5", "#484848"]),
         "line-width": ["interpolate", ["linear"], ["zoom"], 10, 0.9, 15, 3],
       },
     },
@@ -123,7 +143,10 @@ function style(overview: Overview): StyleSpecification {
   const base = location.origin;
   // Leave the canvas transparent over the inline map until tiles arrive.
   const layers = baseLayers("local");
-  for (const [id, , color] of [["rail", localTrain, rail], ...metroLines]) {
+  for (const [id, , color] of [
+    ["rail", localTrain, rail],
+    ...metroLines,
+  ] as const) {
     layers.push({
       id: "line-" + id,
       type: "line",
@@ -131,7 +154,7 @@ function style(overview: Overview): StyleSpecification {
       filter: ["==", "line", id],
       layout: { "line-cap": "round", "line-join": "round" },
       paint: {
-        "line-color": color,
+        "line-color": paint(color),
         "line-width": id === "rail" ? 2.15 : 3.1,
       },
     });
@@ -153,12 +176,15 @@ function style(overview: Overview): StyleSpecification {
         4,
       ],
       "circle-stroke-width": 1.25,
-      "circle-stroke-color": rail,
-      "circle-color": "white",
+      "circle-stroke-color": paint(rail),
+      "circle-color": paint(["#fff", "#181818"]),
     },
   });
   return {
     version: 8,
+    state: {
+      dark: { default: document.documentElement.dataset.theme === "dark" },
+    },
     sources: {
       journey: {
         type: "geojson",
@@ -187,6 +213,7 @@ function style(overview: Overview): StyleSpecification {
 }
 
 export type MapProps = {
+  dark: boolean;
   overview: Overview;
   c: Catalog;
   catalogFailed: boolean;
@@ -205,12 +232,14 @@ export type MapProps = {
 };
 
 function OverviewMap({
+  tone,
   x,
   y,
   scale,
   overview,
   route,
 }: {
+  tone: 0 | 1;
   x: number;
   y: number;
   scale: number;
@@ -239,7 +268,7 @@ function OverviewMap({
           <path
             key={properties?.line}
             d={d}
-            stroke={color}
+            stroke={color[tone]}
             strokeWidth={color === rail ? 2.15 : 3.1}
             fill="none"
             strokeLinecap="round"
@@ -247,19 +276,19 @@ function OverviewMap({
           />
         );
       }),
-    [network],
+    [network, tone],
   );
   return (
     <svg className="overviewMap" width="100%" height="100%" aria-hidden="true">
       <g
         transform={`translate(${x.toFixed(4)} ${y.toFixed(4)}) scale(${scale.toFixed(8)})`}
       >
-        <path d={paths.land} fill="#d9e8d4" />
-        <path d={paths.water} fill="#b8dce6" />
+        <path d={paths.land} fill={land[tone]} />
+        <path d={paths.water} fill={water[tone]} />
         <path
           d={paths.roads}
           fill="none"
-          stroke="#fff"
+          stroke={street[tone]}
           vectorEffect="non-scaling-stroke"
         />
         <g opacity={route ? 0.2 : 1}>{lines}</g>
@@ -316,7 +345,9 @@ export default function CityMap(p: MapProps) {
   const [, draw] = useState(0);
   const [engine, setEngine] = useState<typeof maplibregl>();
   const [interactive, setInteractive] = useState(false);
-  const { q, c, active, data, routeIndex } = p;
+  const { q, c, active, data, routeIndex, dark } = p;
+  const tone = dark ? 1 : 0;
+  const ink = rentBands[tone];
   const stale = data?.results
     .find((r) => r.id === p.selected)
     ?.journeys.some((j) =>
@@ -490,6 +521,18 @@ export default function CityMap(p: MapProps) {
       map.current = null;
     };
   }, [engine]);
+  useEffect(() => {
+    const m = map.current;
+    if (!m) return;
+    const update = () => {
+      m.setGlobalStateProperty("dark", dark);
+    };
+    if (m.getSource("local")) update();
+    else m.once("style.load", update);
+    return () => {
+      m.off("style.load", update);
+    };
+  }, [dark, engine]);
   useEffect(() => {
     const m = map.current;
     if (!m) return;
@@ -676,7 +719,8 @@ export default function CityMap(p: MapProps) {
               style={{
                 ...position,
                 background: chosen ? "var(--chosen)" : ink[band],
-                color: chosen || band >= 3 ? "white" : "#171a46",
+                color:
+                  chosen || band >= 3 ? "white" : dark ? "#181818" : "#171a46",
               }}
             >
               {side === 1 ? "E " : side === -1 ? "W " : ""}₹{v / 1000}k
@@ -764,6 +808,7 @@ export default function CityMap(p: MapProps) {
       >
         {!m && (
           <OverviewMap
+            tone={tone}
             x={camera.x}
             y={camera.y}
             scale={camera.scale}
@@ -946,7 +991,7 @@ export default function CityMap(p: MapProps) {
           ) : (
             <>
               <span>
-                <i style={{ background: rail }} />
+                <i style={{ background: rail[tone] }} />
                 {localTrain}
               </span>
               <div className="lines">
@@ -958,7 +1003,7 @@ export default function CityMap(p: MapProps) {
                       id === "nm1" ? "Navi Mumbai Line 1" : "Metro line " + name
                     }
                   >
-                    <i style={{ background: color }} />
+                    <i style={{ background: color[tone] }} />
                     {name}
                   </span>
                 ))}

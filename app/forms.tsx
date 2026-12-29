@@ -26,6 +26,7 @@ import {
   names,
   money,
   schedule,
+  rentSource,
 } from "./model";
 export function NumberField({
   label,
@@ -520,121 +521,122 @@ export function Guide() {
     <>
       <h2>How FairStop works</h2>
       <p>
-        Try <strong>Find areas</strong> with the example trips to BKC and Lower
-        Parel, or replace the pins with your own destinations. Search for a
-        station or locality, or use the crosshair to mark an office or college.
+        Pin each office or college. Tap each person’s arrival time to set their
+        commute preferences. Choose a flat size and budget, then tap{" "}
+        <strong>Find areas</strong>.
       </p>
       <p>
-        Tap the time beside each name to set office days, travel modes and
-        limits on commute time and transfers. Then choose a flat size and enter
-        the monthly rent you can afford together.
+        For a 9:30 start, FairStop checks arrivals by 9:00, 9:15 and 9:30.
+        Everyone must meet their limits at least twice. Times include walks,
+        waits and transfers.
       </p>
-      <h3>Which areas make the list?</h3>
+      <h3>Compare areas</h3>
+      <ul className="rankGuide">
+        <li>
+          <strong>Fairest</strong> minimises the longest commute. For example, Two 40-minute
+          trips rank ahead of a 20-minute trip and a 55-minute trip.
+        </li>
+        <li>
+          <strong>Fastest</strong> minimises the group’s weekly travel time.
+          Each person’s one-way commute counts once per office day.
+        </li>
+        <li>
+          <strong>Cheapest</strong> puts the lowest typical rent for your flat
+          size first. Areas with no rent data come last.
+        </li>
+        <li>
+          <strong>Balanced</strong> gives 40% to the longest commute, 30% to
+          weekly travel time and 30% to rent by default. You can change these
+          weights in Trip settings.
+        </li>
+      </ul>
+      <h3>Check the rent</h3>
       <p>
-        If you start at 9:30, FairStop checks whether you can get there by 9:00,
-        9:15 and 9:30. An area qualifies when everyone can make at least two of
-        their three arrival times within their own commute limits.
+        <strong>Stretch</strong> means up to 15% over budget. Select{" "}
+        <strong>Show over budget</strong> for higher rents. Tap a price for its
+        source and date. You can still compare commutes where rents are missing.
       </p>
-      <p>
-        The median one-way commute includes walking, waiting, transfers and time
-        left before the chosen arrival time. FairStop assumes the same walk from
-        home on both sides of a station. You can change the walk in{" "}
-        <strong>Trip settings</strong>.
-      </p>
-      <h3>How to compare areas</h3>
-      <p>
-        <strong>Fairest</strong> compares the longest commute in each area. Two
-        40-minute trips beat a 20-minute trip paired with a 55-minute one.
-      </p>
-      <p>
-        <strong>Fastest</strong> looks for the lowest weekly total. FairStop
-        multiplies each person’s one-way commute by their office days, then adds
-        everyone’s time together.
-      </p>
-      <p>
-        <strong>Cheapest</strong> sorts by typical rent for your flat size.{" "}
-        <strong>Balanced</strong> weighs rent against the longest commute and
-        the group’s weekly travel time. You can adjust those weights in{" "}
-        <strong>Trip settings</strong>.
-      </p>
-      <h3>What the rent labels mean</h3>
-      <p>
-        <strong>Within</strong> means the typical rent fits your budget.{" "}
-        <strong>Stretch</strong> means it’s up to 15% above budget. Tick{" "}
-        <strong>Show over budget</strong> to see areas above that. You can still
-        compare commutes where rent data is missing.
-      </p>
-      <p>
-        Tap a price on the <strong>Rent</strong> map to see its source, date and
-        confidence level. A published rent doesn’t guarantee a flat is available
-        at that price.
-      </p>
-      <h3>Metro schedules</h3>
-      <p>
-        These are the first and last through trains from each end of the line,
-        in Mumbai time. The gaps between trains are approximate.
-      </p>
-      <div className="timetable">
-        <a href="https://www.reliancemumbaimetro.com/metro-train-schedule">
-          Line 1
-        </a>
-        <span>
-          Versova 05:30–23:25 · Ghatkopar 05:30–23:50 · 3½ min at weekday peaks
-        </span>
-        <a href="https://www.mmmocl.co.in/">Line 2A</a>
-        <span>
-          Andheri West 05:55–23:00 · Dahisar East 06:00–22:35 · 6 min at peak
-        </span>
-        <a href="https://www.mmmocl.co.in/">Line 2B</a>
-        <span>Chembur 06:00–22:30 · Mandale 06:00–22:15 · 9–10 min</span>
-        <a href="https://www.hindustantimes.com/cities/mumbai-news/metro-3-adds-46-weekday-trips-daily-services-rise-to-337-101793734006695.html">
-          Line 3
-        </a>
-        <span>
-          Aarey JVLR and Cuffe Parade 05:55–22:30 · 4 min 25 s at weekday peaks
-        </span>
-        <a href="https://www.mmmocl.co.in/">Lines 7/9</a>
-        <span>
-          Kashigaon 05:50–22:30 · Gundavali 06:00–23:00 · 6 min at peak
-        </span>
-        <a href={schedule}>Navi 1</a>
-        <span>Belapur 06:00–22:00 · Pendhar 06:00–21:45 · 10–15 min</span>
-      </div>
-      <p>
-        FairStop assumes peak service on Line 3 from 08:00 to 11:00 and 17:00 to
-        20:00 on weekdays, and a train every 15 minutes in Navi Mumbai on
-        Sundays. Some trains turn back early. Check the operator’s timetable
-        before travelling, especially on holidays.
-      </p>
-      <h3>Community data</h3>
-      <p>
-        <a href="https://github.com/TracksideTransport/Mumbai-Suburban-Rail-GTFS">
-          TracksideTransport
-        </a>{" "}
-        · Central and Western Railway timetables, Wikipedia contributors (CC
-        BY-SA 4.0), © OpenStreetMap contributors (ODbL 1.0).
-      </p>
-      <p>
-        <a href="https://github.com/croyla/mumbai-gtfs">
-          BLRTransit · Aayush Rai
-        </a>{" "}
-        (MIT-0) · BEST, KDMT, TMT, NMMT and VVMT. The feed lists 314 routes
-        without scheduled trips. Bus times are estimates.
-      </p>
-      <p>
-        <a href="https://github.com/reclaimchennai/India_GTFS/tree/main/maharashtra">
-          India Metro / reclaim.city
-        </a>{" "}
-        · MMOPL, MMMOCL, MMRCL and CIDCO. Except on Line 1, FairStop estimates
-        departures from the published <a href={schedule}>metro frequencies</a>.
-      </p>
-      <p>
-        Map from OpenFreeMap, OpenMapTiles and{" "}
-        <a href="https://www.openstreetmap.org/copyright">
-          © OpenStreetMap contributors
-        </a>
-        .
-      </p>
+      <details className="guideSection">
+        <summary>
+          Metro schedules <ChevronDown size={18} />
+        </summary>
+        <p>
+          First and last through trains from each end, in Mumbai time. Intervals
+          are approximate.
+        </p>
+        <div className="timetable">
+          <a href="https://www.reliancemumbaimetro.com/metro-train-schedule">
+            Line 1
+          </a>
+          <span>
+            Versova 05:30–23:25 · Ghatkopar 05:30–23:50 · 3½ min at weekday
+            peaks
+          </span>
+          <a href="https://www.mmmocl.co.in/">Line 2A</a>
+          <span>
+            Andheri West 05:55–23:00 · Dahisar East 06:00–22:35 · 6 min at peak
+          </span>
+          <a href="https://www.mmmocl.co.in/">Line 2B</a>
+          <span>Chembur 06:00–22:30 · Mandale 06:00–22:15 · 9–10 min</span>
+          <a href="https://www.hindustantimes.com/cities/mumbai-news/metro-3-adds-46-weekday-trips-daily-services-rise-to-337-101793734006695.html">
+            Line 3
+          </a>
+          <span>
+            Aarey JVLR and Cuffe Parade 05:55–22:30 · 4 min 25 s at weekday
+            peaks
+          </span>
+          <a href="https://www.mmmocl.co.in/">Lines 7/9</a>
+          <span>
+            Kashigaon 05:50–22:30 · Gundavali 06:00–23:00 · 6 min at peak
+          </span>
+          <a href={schedule}>Navi 1</a>
+          <span>Belapur 06:00–22:00 · Pendhar 06:00–21:45 · 10–15 min</span>
+        </div>
+        <p>
+          FairStop assumes peak service on Line 3 from 08:00 to 11:00 and 17:00
+          to 20:00 on weekdays, and a train every 15 minutes in Navi Mumbai on
+          Sundays. Some trains turn back early. Check the operator’s timetable
+          before travelling, especially on holidays.
+        </p>
+      </details>
+      <details className="guideSection">
+        <summary>
+          Data sources <ChevronDown size={18} />
+        </summary>
+        <p>
+          <a href="https://github.com/TracksideTransport/Mumbai-Suburban-Rail-GTFS">
+            TracksideTransport
+          </a>{" "}
+          · Central and Western Railway timetables, Wikipedia contributors (CC
+          BY-SA 4.0), © OpenStreetMap contributors (ODbL 1.0).
+        </p>
+        <p>
+          <a href="https://github.com/croyla/mumbai-gtfs">
+            BLRTransit · Aayush Rai
+          </a>{" "}
+          (MIT-0) · BEST, KDMT, TMT, NMMT and VVMT. The feed lists 314 routes
+          without scheduled trips. Bus times are estimates.
+        </p>
+        <p>
+          <a href="https://github.com/reclaimchennai/India_GTFS/tree/main/maharashtra">
+            India Metro / reclaim.city
+          </a>{" "}
+          · MMOPL, MMMOCL, MMRCL and CIDCO. Except on Line 1, FairStop estimates
+          departures from the published <a href={schedule}>metro frequencies</a>
+          .
+        </p>
+        <p>
+          <a href={rentSource}>Ghar4Rent Mumbai rent index</a> · Monthly asking
+          rents. Availability varies.
+        </p>
+        <p>
+          Map from OpenFreeMap, OpenMapTiles and{" "}
+          <a href="https://www.openstreetmap.org/copyright">
+            © OpenStreetMap contributors
+          </a>
+          .
+        </p>
+      </details>
     </>
   );
 }

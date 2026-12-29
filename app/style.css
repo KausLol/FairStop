@@ -1,5 +1,13 @@
 @import "tailwindcss";
 :root {
+  color-scheme: light;
+  --surface: #fff;
+  --field: #f5f6fa;
+  --map: #f4f3ed;
+  --divider: #ebeef5;
+  --outline: #d9dcec;
+  --rim: #1a235311;
+  --solid: #5251d6;
   --accent: #5251d6;
   --chosen: #211b60;
   --dark: #181d35;
@@ -7,11 +15,29 @@
   --edge: #dfe2ef;
   --wash: #efefff;
 }
+[data-theme="dark"] {
+  color-scheme: dark;
+  --surface: #0e0e0e;
+  --field: #242424;
+  --map: #1e1e1e;
+  --divider: #2b2b2b;
+  --outline: #454545;
+  --rim: #383838;
+  --solid: #7346c5;
+  --accent: #c6a6ff;
+  --chosen: #49267e;
+  --dark: #f5f5f5;
+  --muted: #b7b7b7;
+  --edge: #353535;
+  --wash: #282828;
+  --shadow: #0005;
+}
 * {
   box-sizing: border-box;
 }
 body {
   margin: 0;
+  background: var(--surface);
   color: var(--dark);
   font-family:
     "Google Sans Variable",
@@ -129,14 +155,14 @@ nav :is(button, a) {
   gap: 8px;
   padding: 0 17px;
   border-radius: 999px;
-  background: white;
-  border: 1px solid #24255a12;
+  background: var(--surface);
+  border: 1px solid var(--rim);
   box-shadow:
-    0 2px 7px #1d25501a,
-    0 6px 16px #18285008;
+    0 2px 7px var(--shadow, #1d25501a),
+    0 6px 16px var(--shadow, #18285008);
   font-weight: 500;
 }
-nav .github {
+nav :is(.github, .themeButton) {
   aspect-ratio: 1;
   padding: 0;
   justify-content: center;
@@ -156,7 +182,7 @@ nav :is(button, a):hover,
   display: grid;
   grid-template-columns: clamp(390px, 33.3vw, 505px) 1fr;
   position: relative;
-  background: #eef0f8;
+  background: var(--surface);
 }
 aside {
   display: flex;
@@ -164,8 +190,8 @@ aside {
   min-height: 0;
   position: relative;
   z-index: 3;
-  background: white;
-  box-shadow: 4px 0 16px #17235b0e;
+  background: var(--surface);
+  box-shadow: 4px 0 16px var(--shadow, #17235b0e);
   --pad: clamp(24px, 2.4vw, 40px);
 }
 .body {
@@ -199,8 +225,8 @@ aside {
   border: 1px solid var(--edge);
   border-radius: 16px;
   padding: 14px 15px;
-  background: white;
-  box-shadow: 0 2px 4px #22245407;
+  background: var(--surface);
+  box-shadow: 0 2px 4px var(--shadow, #22245407);
   position: relative;
 }
 .person + .person {
@@ -223,7 +249,7 @@ aside {
   height: 24px;
   flex: none;
   border-radius: 50%;
-  background: var(--accent);
+  background: var(--solid);
   color: white;
   font-size: 13px;
   font-weight: 700;
@@ -266,7 +292,7 @@ aside {
 .target {
   height: 42px;
   border-radius: 10px;
-  background: #f5f6fa;
+  background: var(--field);
 }
 .dest {
   gap: 9px;
@@ -290,8 +316,8 @@ aside {
   display: grid;
   place-items: center;
   color: var(--accent);
-  border: 1px solid #dfe2ef;
-  background: white;
+  border: 1px solid var(--edge);
+  background: var(--surface);
 }
 .target:hover,
 .dest:hover,
@@ -320,8 +346,8 @@ aside {
   top: 45px;
   left: 0;
   right: -48px;
-  background: white;
-  box-shadow: 0 8px 30px #18204a22;
+  background: var(--surface);
+  box-shadow: 0 8px 30px var(--shadow, #18204a22);
   border-radius: 12px;
   border: 1px solid var(--edge);
   padding: 10px;
@@ -372,7 +398,7 @@ aside {
   height: 42px;
   font-size: 14px;
   font-weight: 500;
-  background: white;
+  background: var(--surface);
 }
 .modes {
   display: flex;
@@ -412,7 +438,7 @@ aside {
   gap: 9px;
 }
 .sizes button {
-  border: 1px solid #d9dcec;
+  border: 1px solid var(--outline);
   flex: 1;
   border-radius: 10px;
   height: 42px;
@@ -423,7 +449,7 @@ aside {
   border-color: var(--accent);
 }
 .budget {
-  border: 1px solid #d9dcec;
+  border: 1px solid var(--outline);
   border-radius: 10px;
   padding: 0 14px;
   gap: 8px;
@@ -456,10 +482,10 @@ aside {
 }
 .bottom {
   padding: 18px var(--pad) 23px;
-  border-top: 1px solid #ebeef5;
+  border-top: 1px solid var(--divider);
 }
 .primary {
-  background: var(--accent);
+  background: var(--solid);
   color: white;
   height: 50px;
   justify-content: center;
@@ -476,7 +502,7 @@ aside {
   position: relative;
   overflow: hidden;
   isolation: isolate;
-  background: #f4f3ed;
+  background: var(--map);
 }
 .map > .maplibregl-map {
   position: absolute;
@@ -508,9 +534,9 @@ aside {
 }
 .mapCredits summary,
 .mapCredits div {
-  background: white;
-  border: 1px solid #1a235311;
-  box-shadow: 0 2px 7px #1d25501a;
+  background: var(--surface);
+  border: 1px solid var(--rim);
+  box-shadow: 0 2px 7px var(--shadow, #1d25501a);
 }
 .mapCredits summary {
   display: grid;
@@ -552,7 +578,7 @@ aside {
 .leader {
   position: absolute;
   height: 1px;
-  background: var(--accent);
+  background: var(--solid);
   transform-origin: 0 50%;
   pointer-events: none;
 }
@@ -608,7 +634,7 @@ aside {
 .overlays .pin {
   transform: translate(-50%, -96%);
   color: var(--pin);
-  filter: drop-shadow(0 3px 3px #19224844);
+  filter: drop-shadow(0 3px 3px var(--shadow, #19224844));
   z-index: 2;
 }
 .pin b {
@@ -627,11 +653,11 @@ aside {
 .legend,
 .instruction {
   position: absolute;
-  background: white;
-  border: 1px solid #1a235311;
+  background: var(--surface);
+  border: 1px solid var(--rim);
   box-shadow:
-    0 2px 7px #1d25501a,
-    0 6px 16px #18285008;
+    0 2px 7px var(--shadow, #1d25501a),
+    0 6px 16px var(--shadow, #18285008);
   border-radius: 13px;
 }
 .toggle {
@@ -649,7 +675,7 @@ aside {
   font-size: 14px;
 }
 .toggle button.on {
-  background: var(--accent);
+  background: var(--solid);
   color: white;
 }
 .zoom {
@@ -729,7 +755,7 @@ aside {
 }
 .instruction {
   background: var(--dark);
-  color: white;
+  color: var(--surface);
   padding: 14px 19px;
   gap: 14px;
   bottom: 32px;
@@ -740,10 +766,10 @@ aside {
 .amount,
 .rankdot,
 .match {
-  background: var(--accent);
+  background: var(--solid);
   color: white;
   border: 2px solid white;
-  box-shadow: 0 2px 5px #1b205640;
+  box-shadow: 0 2px 5px var(--shadow, #1b205640);
   border-radius: 24px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
@@ -774,7 +800,7 @@ aside {
 .overlays .chosen {
   background: var(--chosen);
   outline: 2px solid var(--chosen);
-  box-shadow: 0 0 0 6px #4545bc35;
+  box-shadow: 0 0 0 6px var(--shadow, #4545bc35);
   z-index: 2;
 }
 .overlays .rankdot.chosen {
@@ -802,7 +828,7 @@ aside {
   width: min(490px, 100%);
   max-height: 88dvh;
   overflow: auto;
-  background: white;
+  background: var(--surface);
   padding: 30px;
   border-radius: 20px;
   position: relative;
@@ -822,6 +848,42 @@ aside {
   line-height: 1.6;
   color: var(--muted);
   margin: 12px 0 18px;
+}
+.rankGuide {
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--muted);
+}
+.rankGuide li + li {
+  margin-top: 5px;
+}
+.rankGuide strong,
+.dialog p strong {
+  color: var(--dark);
+}
+.guideSection {
+  border-top: 1px solid var(--edge);
+}
+.guideSection summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 13px 0;
+  list-style: none;
+  font-size: 15px;
+  font-weight: 600;
+}
+.guideSection summary::-webkit-details-marker {
+  display: none;
+}
+.guideSection summary svg {
+  color: var(--accent);
+}
+.guideSection[open] summary svg {
+  transform: rotate(180deg);
+}
+.guideSection summary + p {
+  margin-top: 0;
 }
 .dialog textarea {
   height: 90px;
@@ -848,7 +910,7 @@ aside {
 .cover {
   position: absolute;
   inset: 0;
-  background: #fffffff0;
+  background: color-mix(in srgb, var(--surface) 94%, transparent);
 }
 .spinner {
   display: inline-block;
@@ -867,7 +929,7 @@ aside {
 .alert,
 .startupNotice {
   background: var(--dark);
-  color: white;
+  color: var(--surface);
   border-radius: 10px;
   padding: 15px 20px;
   gap: 20px;
@@ -995,7 +1057,7 @@ summary {
   gap: 8px;
   font-size: 13px;
   padding: 13px 0;
-  border-top: 1px solid #eef0f7;
+  border-top: 1px solid var(--divider);
 }
 .step svg {
   color: var(--accent);
@@ -1077,6 +1139,49 @@ summary {
     width: 24px;
   }
 }
+[data-theme="dark"] .person,
+[data-theme="dark"] .result,
+[data-theme="dark"] .dataBox,
+[data-theme="dark"] .journey,
+[data-theme="dark"] .score {
+  background: #171717;
+}
+[data-theme="dark"] :is(.personTop button, .caption) {
+  color: #d1d1d1;
+}
+[data-theme="dark"] .primary:hover {
+  background: #6235af;
+}
+[data-theme="dark"] .person:is(.editing, :focus-within) {
+  border-color: var(--accent);
+}
+[data-theme="dark"] .sheetHandle:not(:active)::before {
+  background: #888;
+}
+[data-theme="dark"] .remove {
+  color: #ffaaa1;
+}
+[data-theme="dark"] .station {
+  color: #eaeaea;
+  text-shadow:
+    0 1px 2px #080808,
+    1px 0 2px #080808,
+    -1px 0 2px #080808,
+    0 -1px 2px #080808;
+}
+[data-theme="dark"] .station:hover {
+  color: var(--accent);
+}
+[data-theme="dark"] .curtain {
+  background: #000a;
+}
+[data-theme="dark"] .routeToggle button[data-person][aria-pressed="false"] {
+  color: color-mix(in srgb, var(--pin) 55%, white);
+}
+[data-theme="dark"] .legend .swatches i {
+  box-shadow: inset 0 0 0 1px #ffffff40;
+}
+
 @media (min-width: 761px) and (max-height: 850px) {
   .body {
     padding-top: 22px;
@@ -1142,7 +1247,7 @@ summary {
     padding-block: 11px;
   }
 }
-@media (max-width: 1010px) {
+@media (max-width: 1100px) {
   nav {
     gap: 6px;
     top: 12px;
@@ -1195,7 +1300,7 @@ summary {
     margin-top: calc(-1 * var(--overlap));
     border-radius: 22px 22px 0 0;
     overflow: hidden;
-    box-shadow: 0 -3px 16px #17235b14;
+    box-shadow: 0 -3px 16px var(--shadow, #17235b14);
   }
   aside[data-sheet="expanded"] {
     --size: 80%;
@@ -1238,7 +1343,7 @@ summary {
     cursor: grabbing;
   }
   .sheetHandle:active::before {
-    background: var(--accent);
+    background: var(--solid);
   }
   aside:not([data-dragging]) .sheetHandle[aria-expanded="false"] {
     height: var(--peek);
@@ -1326,19 +1431,12 @@ summary {
   }
 }
 
-@media (max-width: 475px), (min-width: 761px) and (max-width: 895px) {
+@media (max-width: 510px), (min-width: 761px) and (max-width: 905px) {
   .toggle button svg {
     display: none;
   }
   .toggle button {
     padding: 0 9px;
-  }
-  nav button {
-    padding: 0 10px;
-    font-size: 12px;
-  }
-  nav button svg {
-    width: 15px;
   }
   .legend .lines {
     gap: 7px;
@@ -1346,16 +1444,6 @@ summary {
   .mapOnly .legend {
     font-size: 11px;
   }
-}
-@media (max-width: 420px), (min-width: 761px) and (max-width: 810px) {
-  nav button svg {
-    display: none;
-  }
-  nav button {
-    padding: 0 8px;
-  }
-}
-@media (max-width: 364px) {
   nav button span {
     display: none;
   }
@@ -1367,6 +1455,11 @@ summary {
     width: 36px;
     justify-content: center;
     padding: 0;
+  }
+}
+@media (max-width: 364px) {
+  nav {
+    gap: 4px;
   }
   .toggle button {
     padding: 0 7px;
