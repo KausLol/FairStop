@@ -1,15 +1,6 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
-import {
-  Link2,
-  HelpCircle,
-  Github,
-  X,
-  Check,
-  Copy,
-  Map as MapIcon,
-  List,
-} from "lucide-react";
+import { Link2, HelpCircle, Github, X, Check, Copy } from "lucide-react";
 import {
   Query,
   Catalog,
@@ -22,6 +13,7 @@ import {
 import { Planner, Settings, Guide } from "./forms";
 import { Results, Detail } from "./results";
 import MapPanel from "./MapPanel";
+import SheetHandle, { type SheetPosition } from "./SheetHandle";
 import type { Overview } from "./overview";
 
 const emptyCatalog: Catalog = {
@@ -71,7 +63,7 @@ export default function FairStop({
   const [modal, show] = useState(""),
     [error, warn] = useState(""),
     [busy, wait] = useState(false),
-    [mapOnly, full] = useState(false);
+    [sheet, setSheet] = useState<SheetPosition>("open");
   const [draft, stage] = useState<Query>(q),
     [copied, copy] = useState(false);
   const areas = useMemo(() => new Map(c?.areas.map((a) => [a.id, a])), [c]);
@@ -118,7 +110,7 @@ export default function FairStop({
         setData(null);
         setPin(null);
         show("");
-        full(false);
+        setSheet("open");
         warn("");
       } catch {
         warn("Invalid plan link. Keeping the current destinations.");
@@ -148,10 +140,7 @@ export default function FairStop({
   }
   function pick(i: number | null) {
     setPin(i);
-    if (i !== null) {
-      sel("");
-      full(true);
-    } else full(false);
+    if (i !== null) sel("");
   }
   function pin({ place, lat, lon }: Pin) {
     update({
@@ -169,7 +158,7 @@ export default function FairStop({
     }
     sel(id);
     setRouteIndex(null);
-    full(false);
+    setSheet("open");
     if (center || window.matchMedia("(max-width: 760px)").matches) {
       const a = areas.get(id)!;
       zoom({ lon: a.lon, lat: a.lat, place: a.name });
@@ -210,7 +199,7 @@ export default function FairStop({
         );
       setQ(next);
       setData(answer);
-      full(false);
+      setSheet("open");
       layer(false);
       if (location.hash) history.replaceState(null, "", location.pathname);
     } catch (e) {
@@ -236,7 +225,7 @@ export default function FairStop({
       : "";
   return (
     <main
-      className={mapOnly ? "mapOnly" : ""}
+      className={sheet === "collapsed" || active !== null ? "mapOnly" : ""}
       style={Object.fromEntries(pinColors.map((v, i) => ["--person-" + i, v]))}
     >
       <StartupNotice />
@@ -269,7 +258,12 @@ export default function FairStop({
             <Github size={20} aria-hidden="true" />
           </a>
         </nav>
-        <aside>
+        <aside data-sheet={active !== null ? "pinning" : sheet}>
+          <SheetHandle
+            position={sheet}
+            change={setSheet}
+            label={a ? "area details" : data ? "results" : "plan"}
+          />
           {a ? (
             <Detail
               key={selected}
@@ -337,21 +331,6 @@ export default function FairStop({
           showRoute={setRouteIndex}
           select={(id) => select(id)}
         />
-        {active === null && (
-          <button className="mobileMap" onClick={() => full(!mapOnly)}>
-            {mapOnly ? (
-              <>
-                <List size={15} />
-                {data ? "Results" : "Plan"}
-              </>
-            ) : (
-              <>
-                <MapIcon size={15} />
-                Map
-              </>
-            )}
-          </button>
-        )}
       </div>
       {error && (
         <div className="alert" role="alert">

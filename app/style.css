@@ -113,7 +113,6 @@ nav :is(button, a),
 .instruction,
 .legend span,
 .alert,
-.mobileMap,
 .loading {
   display: flex;
   align-items: center;
@@ -574,8 +573,7 @@ aside {
 .map .legend,
 .map .zoom,
 .map .toggle,
-.map .instruction,
-.mobileMap {
+.map .instruction {
   z-index: 3;
 }
 .timetable {
@@ -627,8 +625,7 @@ aside {
 .toggle,
 .zoom,
 .legend,
-.instruction,
-.mobileMap {
+.instruction {
   position: absolute;
   background: white;
   border: 1px solid #1a235311;
@@ -789,7 +786,7 @@ aside {
 .amount:hover {
   outline: 2px solid var(--dark);
 }
-.mobileMap {
+.sheetHandle {
   display: none;
 }
 .curtain {
@@ -1177,26 +1174,89 @@ summary {
   .workspace {
     display: flex;
     flex-direction: column-reverse;
-    justify-content: end;
+    --overlap: 18px;
   }
   .map {
-    flex: none;
+    flex: 1;
     width: 100%;
-    height: 30%;
-    min-height: 130px;
+    min-height: 0;
   }
-  .mapOnly .map {
-    height: 100%;
-  }
-  .mapOnly aside {
+  aside[data-sheet="pinning"] {
     display: none;
   }
   aside {
-    flex: 1;
     --pad: 19px;
+    --peek: calc(58px + env(safe-area-inset-bottom));
+    --size: 57%;
+    flex: none;
+    height: var(--drag-height, var(--size));
+    min-height: var(--peek);
+    max-height: calc(100% - 126px);
+    margin-top: calc(-1 * var(--overlap));
+    border-radius: 22px 22px 0 0;
+    overflow: hidden;
+    box-shadow: 0 -3px 16px #17235b14;
+  }
+  aside[data-sheet="expanded"] {
+    --size: 80%;
+  }
+  aside[data-sheet="collapsed"] {
+    --size: var(--peek);
+  }
+  aside[data-sheet="collapsed"]:not([data-dragging]) > :not(.sheetHandle) {
+    visibility: hidden;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    aside:not([data-dragging]) {
+      transition: height 220ms ease-out;
+    }
+  }
+  .sheetHandle {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 44px;
+    gap: 6px;
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    outline-offset: -4px;
+    border-radius: inherit;
+  }
+  .sheetHandle::before {
+    content: "";
+    width: 48px;
+    height: 5px;
+    border-radius: 5px;
+    background: #aab0c4;
+  }
+  .sheetHandle:active {
+    cursor: grabbing;
+  }
+  .sheetHandle:active::before {
+    background: var(--accent);
+  }
+  aside:not([data-dragging]) .sheetHandle[aria-expanded="false"] {
+    height: var(--peek);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .sheetHandle span {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    color: var(--accent);
+    font-weight: 600;
+    font-size: 13px;
+  }
+  aside[data-dragging] .sheetHandle span {
+    display: none;
   }
   .body {
-    padding: 20px var(--pad);
+    padding: 0 var(--pad) 20px;
   }
   h1 {
     font-size: 25px;
@@ -1225,41 +1285,26 @@ summary {
     display: none;
   }
   main:not(.mapOnly) .rentNotice {
-    bottom: 12px;
+    bottom: calc(12px + var(--overlap));
     left: 10px;
     padding: 8px 10px;
-    max-width: calc(100% - 142px);
+    max-width: calc(100% - 68px);
   }
   .mapOnly .legend {
     max-width: calc(100% - 24px);
     padding: 10px 12px;
     gap: 6px 16px;
-    bottom: 50px;
+    bottom: calc(50px + var(--overlap));
     left: 12px;
   }
-  .mobileMap {
-    display: flex;
-    right: 11px;
-    bottom: calc(70% + 12px);
-    padding: 7px 12px;
-    gap: 5px;
-    font-size: 12px;
-    font-weight: 700;
-  }
-  .mapOnly .mobileMap {
-    bottom: 175px;
-    right: 12px;
+  .workspace:has(aside[data-sheet="expanded"]) .zoom {
+    display: none;
   }
   .mapCredits {
-    bottom: 10px;
+    bottom: calc(10px + var(--overlap));
     right: 12px;
   }
-  main:not(.mapOnly) .mapCredits {
-    right: 92px;
-    bottom: 12px;
-  }
   main:not(.mapOnly) .mapCredits div {
-    right: -80px;
     max-width: calc(100vw - 24px);
   }
   .dialog {

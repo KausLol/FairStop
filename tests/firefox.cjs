@@ -25,6 +25,7 @@ for (const path of ["/", "/?map=svg"]) {
     });
     const button = (name) => page.getByRole("button", { name, exact: true });
     await page.locator(".startupNotice").waitFor({ state: "detached" });
+    assert.ok(await page.locator(".sheetHandle").isHidden());
     await button("How it works").click();
     await page.getByRole("dialog").waitFor();
     await button("Close").click();
@@ -60,3 +61,38 @@ for (const path of ["/", "/?map=svg"]) {
     );
   });
 }
+
+test("Phone panel resizes without losing the plan", async (t) => {
+  const browser = await firefox.launch({ headless: true });
+  t.after(() => browser.close());
+  const page = await browser.newPage({
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+    reducedMotion: "reduce",
+  });
+  await page.route(/^https?:\/\/(?!127\.0\.0\.1:)/, (route) => route.abort());
+  await page.goto("http://127.0.0.1:3000/?map=svg");
+  await page.locator(".startupNotice").waitFor({ state: "detached" });
+  const handle = page.locator(".sheetHandle");
+  const name = page.getByLabel("Name of person 1");
+  await name.fill("Alex");
+  const mapHeight = async () =>
+    (await page.locator(".map").boundingBox()).height;
+  const initial = await mapHeight();
+  await handle.tap();
+  await page.getByRole("button", { name: "Show plan" }).waitFor();
+  assert.ok((await mapHeight()) > 750);
+  assert.ok(await name.isHidden());
+  await handle.tap();
+  assert.equal(await name.inputValue(), "Alex");
+  const { x, y, width } = await handle.boundingBox();
+  await page.mouse.move(x + width / 2, y + 20);
+  await page.mouse.down();
+  await page.mouse.move(x + width / 2, y - 110, { steps: 8 });
+  await page.mouse.up();
+  await page.locator('aside[data-sheet="expanded"]').waitFor();
+  assert.ok((await mapHeight()) < initial);
+  await page.locator(".target").first().tap();
+  await page.locator(".instruction").waitFor();
+  assert.equal(await mapHeight(), 844);
+});
