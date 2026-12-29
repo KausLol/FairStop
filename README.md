@@ -119,7 +119,7 @@ The timetable data, map and other third-party assets have their own terms.
 | [TracksideTransport local trains][rail] | 28 Nov 2026 – 31 May 2027. An unofficial compilation of Central and Western Railway timetables. The feed database is under [ODbL 1.0][odbl]. Track geometry and coordinates © OpenStreetMap contributors. Station names, codes and line order come from Wikipedia contributors under [CC BY-SA 4.0][cc]. |
 | [BLRTransit buses][bus] | 20 Dec 2026 – 18 Jun 2027. Aayush Rai’s repository uses [MIT-0][mit0]. The feed covers BEST, KDMT, TMT, VVMT and NMMT. |
 | [India Metro via reclaim.city][metro] | 7 Dec 2026 – 7 Dec 2027. The catalogue lists ODbL for OpenStreetMap stations and tracks. It gives no separate licence for the MMOPL, MMMOCL, MMRCL and CIDCO timetables. |
-| [Ghar4Rent rent index, Mumbai][rent] | FairStop publishes the [19 figures dated 25 Dec 2026](data/coverage.md) with permission. The MIT licence covers the code and documentation only. See the [publisher’s guidance][press] before reusing figures. |
+| [Ghar4Rent rent index, Mumbai][rent] | FairStop publishes the [19 figures dated 25 Dec 2026](data/coverage.md). The MIT licence covers the code and documentation only. See the [publisher’s guidance][press] before reusing figures. |
 | [OpenFreeMap][map] | Keep the map credits visible for [OpenMapTiles](https://openmaptiles.org/) and [© OpenStreetMap contributors][osm]. OpenStreetMap data uses ODbL 1.0. |
 | [Google Sans][font] and [Lucide](https://lucide.dev/license) | Google Sans uses SIL OFL 1.1. Lucide includes ISC and MIT notices. Keep the relevant notices when distributing bundled assets. |
 
