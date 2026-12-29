@@ -477,12 +477,27 @@ aside {
   position: relative;
   overflow: hidden;
   isolation: isolate;
-  background: #edf0e9;
+  background: #f4f3ed;
 }
 .map > .maplibregl-map {
   position: absolute;
   inset: 0;
 }
+.mapDrawing {
+  position: absolute;
+  inset: 0;
+  touch-action: none;
+  cursor: grab;
+}
+.mapDrawing:active {
+  cursor: grabbing;
+}
+.overviewMap {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.placing .mapDrawing,
 .placing .maplibregl-canvas {
   cursor: crosshair !important;
 }
@@ -853,7 +868,7 @@ aside {
   }
 }
 .alert,
-.maperror {
+.startupNotice {
   background: var(--dark);
   color: white;
   border-radius: 10px;
@@ -865,16 +880,15 @@ aside {
   z-index: 22;
   max-width: 88vw;
 }
-.maperror {
-  position: absolute;
-  top: 30%;
-  bottom: auto;
-  left: 20px;
+.startupNotice {
+  visibility: hidden;
+  animation: showStartupNotice 0s 10s forwards;
+  width: min(340px, 88vw);
 }
-.maperror button {
-  margin-left: 10px;
-  font-weight: 600;
-  text-decoration: underline;
+@keyframes showStartupNotice {
+  to {
+    visibility: visible;
+  }
 }
 .back {
   gap: 8px;
@@ -1241,16 +1255,6 @@ summary {
   main:not(.mapOnly) .mapCredits div {
     right: -80px;
     max-width: calc(100vw - 24px);
-  }
-  main:not(.mapOnly) .maperror {
-    top: 50px;
-    left: 10px;
-    right: 10px;
-    max-width: none;
-    max-height: calc(100% - 100px);
-    overflow: auto;
-    padding: 6px 10px;
-    font-size: 12px;
   }
   .dialog {
     padding: 21px;

@@ -1,9 +1,18 @@
-import maplibregl, { type LayerSpecification } from "maplibre-gl";
+import type { Map as LibreMap, LayerSpecification } from "maplibre-gl";
 import type { FeatureCollection, LineString, Point } from "geojson";
 import { Area, Query, Result, pinColors } from "./model";
 
 type XY = [number, number];
 type Routes = FeatureCollection<LineString | Point>;
+
+export function boundsOf(points: XY[]): [XY, XY] {
+  const xs = points.map(([x]) => x);
+  const ys = points.map(([, y]) => y);
+  return [
+    [Math.min(...xs), Math.min(...ys)],
+    [Math.max(...xs), Math.max(...ys)],
+  ];
+}
 
 // The origin is the station. The assumed home walk has no known address.
 export function trace(
@@ -14,7 +23,7 @@ export function trace(
 ) {
   const data: Routes = { type: "FeatureCollection", features: [] };
   const origin: XY = [area.lon, area.lat];
-  const bounds = new maplibregl.LngLatBounds(origin, origin);
+  const points = [origin];
   let bus = false;
   result.journeys.forEach((journey, i) => {
     if (only !== null && only !== i) return;
@@ -28,7 +37,7 @@ export function trace(
         )
       )
         return;
-      coordinates.forEach((point) => bounds.extend(point));
+      points.push(...coordinates);
       data.features.push({
         type: "Feature",
         properties: { color, walk, offset: walk ? 0 : offset },
@@ -62,7 +71,7 @@ export function trace(
     const destination = q.people[i];
     line([previous, [destination.lon, destination.lat]], true);
   });
-  return { data, bounds, bus };
+  return { data, bounds: boundsOf(points), bus };
 }
 
 export const journeyLayers: LayerSpecification[] = [
@@ -118,7 +127,7 @@ export const journeyLayers: LayerSpecification[] = [
 ];
 
 export function fitJourney(
-  map: maplibregl.Map,
+  map: LibreMap,
   route: ReturnType<typeof trace>,
   duration = 350,
 ) {

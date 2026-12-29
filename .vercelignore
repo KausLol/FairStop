@@ -2,8 +2,8 @@
 node_modules/
 .next/
 data/raw/
+data/rents.csv
 tests/
-tools/
 __pycache__/
 .pytest_cache/
 .ruff_cache/

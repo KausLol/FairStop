@@ -2,6 +2,7 @@ import csv
 from collections import defaultdict
 from contextlib import asynccontextmanager
 from datetime import date, datetime, time, timedelta, timezone
+from threading import Lock
 from typing import Literal
 
 from fastapi import FastAPI, HTTPException
@@ -248,14 +249,23 @@ def run(db, areas, q):
     return {"results": rows, "hidden": hidden, "reason": reason}
 
 
+_startup = Lock()
+
+
+def ensure_ready():
+    # Some function hosts dispatch HTTP requests without an ASGI lifespan event.
+    with _startup:
+        if not hasattr(app.state, "db"):
+            db = Transit()
+            app.state.areas = load_rents(db.stations)
+            db.warm(datetime.now(IST).date())
+            app.state.db = db
+    return app.state.db
+
+
 @asynccontextmanager
 async def lifespan(app):
-    db = Transit()
-    app.state.db = db
-    app.state.areas = load_rents(db.stations)
-    today = datetime.now(IST).date()
-    app.state.today = today
-    db.warm(today)
+    ensure_ready()
     yield
 
 
@@ -264,16 +274,16 @@ app = FastAPI(title="FairStop", lifespan=lifespan)
 
 @app.get("/catalog")
 def catalog():
-    db = app.state.db
+    db = ensure_ready()
     return {
         "areas": app.state.areas,
         "start": db.dates[0],
         "end": db.dates[-1],
-        "today": app.state.today,
+        "today": datetime.now(IST).date(),
         "stops": db.stops,
     }
 
 
 @app.post("/rank")
 def rank(query: Query):
-    return run(app.state.db, app.state.areas, query)
+    return run(ensure_ready(), app.state.areas, query)

@@ -1,10 +1,10 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { fitJourney, journeyLayers, trace } from "./journeyMap";
-import maplibregl, {
-  type LayerSpecification,
-  type StyleSpecification,
-} from "maplibre-gl";
+import { plane, useMapCamera } from "./mapCamera";
+import { boundsOf, fitJourney, journeyLayers, trace } from "./journeyMap";
+import type { Overview } from "./overview";
+import type maplibregl from "maplibre-gl";
+import type { LayerSpecification, StyleSpecification } from "maplibre-gl";
 import {
   TrainFront,
   IndianRupee,
@@ -42,6 +42,13 @@ const main =
   "TNA BA ADH DR GC VSH BVI CSMT CCG CLA CMBR BSR GMN PNVL NEU KYN MIRA MDD VK MLND DI BEPR MMCT VR AIRL BND STC".split(
     " ",
   );
+
+// Mercator math can differ by a few floating-point digits across JS engines.
+// Round only the final CSS values, after label offsets and collision checks.
+function pixelPosition(x: number, y: number) {
+  return { left: Math.round(x), top: Math.round(y) };
+}
+
 function baseLayers(source: "local" | "detail"): LayerSpecification[] {
   function baseLayer(name: string) {
     return {
@@ -112,16 +119,10 @@ function stations(c: Catalog): GeoJSON.FeatureCollection<GeoJSON.Point> {
   };
 }
 
-function style(): StyleSpecification {
+function style(overview: Overview): StyleSpecification {
   const base = location.origin;
-  const layers: LayerSpecification[] = [
-    {
-      id: "ground",
-      type: "background",
-      paint: { "background-color": "#f4f3ed" },
-    },
-    ...baseLayers("local"),
-  ];
+  // Leave the canvas transparent over the inline map until tiles arrive.
+  const layers = baseLayers("local");
   for (const [id, , color] of [["rail", localTrain, rail], ...metroLines]) {
     layers.push({
       id: "line-" + id,
@@ -173,7 +174,7 @@ function style(): StyleSpecification {
       },
       routes: {
         type: "geojson",
-        data: base + "/network.json",
+        data: overview.network ?? base + "/network.json",
         tolerance: 0.25,
       },
       stations: {
@@ -186,6 +187,7 @@ function style(): StyleSpecification {
 }
 
 export type MapProps = {
+  overview: Overview;
   c: Catalog;
   q: Query;
   data: ResponseData | null;
@@ -200,12 +202,109 @@ export type MapProps = {
   rent: boolean;
   layer: (v: boolean) => void;
 };
-export default function CityMap(
-  p: MapProps & {
-    onReady: (ready: boolean) => void;
-    onError: (message: string) => void;
-  },
-) {
+
+function OverviewMap({
+  x,
+  y,
+  scale,
+  overview,
+  route,
+}: {
+  x: number;
+  y: number;
+  scale: number;
+  overview: Overview;
+  route: ReturnType<typeof trace> | null;
+}) {
+  const { paths, network } = overview;
+  const lines = useMemo(
+    () =>
+      network?.features.map(({ geometry, properties }) => {
+        const color =
+          metroLines.find(([id]) => id === properties?.line)?.[2] ?? rail;
+        const d = geometry.coordinates
+          .map(
+            (line) =>
+              "M" +
+              line
+                .map(([lon, lat]) => {
+                  const point = plane([lon, lat]);
+                  return point.x.toFixed(2) + "," + point.y.toFixed(2);
+                })
+                .join(" "),
+          )
+          .join("");
+        return (
+          <path
+            key={properties?.line}
+            d={d}
+            stroke={color}
+            strokeWidth={color === rail ? 2.15 : 3.1}
+            fill="none"
+            strokeLinecap="round"
+            vectorEffect="non-scaling-stroke"
+          />
+        );
+      }),
+    [network],
+  );
+  return (
+    <svg className="overviewMap" width="100%" height="100%" aria-hidden="true">
+      <g
+        transform={`translate(${x.toFixed(4)} ${y.toFixed(4)}) scale(${scale.toFixed(8)})`}
+      >
+        <path d={paths.land} fill="#d9e8d4" />
+        <path d={paths.water} fill="#b8dce6" />
+        <path
+          d={paths.roads}
+          fill="none"
+          stroke="#fff"
+          vectorEffect="non-scaling-stroke"
+        />
+        <g opacity={route ? 0.2 : 1}>{lines}</g>
+        {route?.data.features.map(({ geometry, properties }, index) => {
+          if (geometry.type === "Point") {
+            const point = plane([
+              geometry.coordinates[0],
+              geometry.coordinates[1],
+            ]);
+            return (
+              <circle
+                key={index}
+                cx={point.x}
+                cy={point.y}
+                r={4 / scale}
+                stroke={properties?.color}
+                fill="white"
+                strokeWidth={2 / scale}
+              />
+            );
+          }
+          const points = geometry.coordinates
+            .map(([lon, lat]) => {
+              const point = plane([lon, lat]);
+              return point.x + "," + point.y;
+            })
+            .join(" ");
+          return (
+            <polyline
+              key={index}
+              points={points}
+              fill="none"
+              vectorEffect="non-scaling-stroke"
+              stroke={properties?.color}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={properties?.walk ? 3 : 4.5}
+              strokeDasharray={properties?.walk ? "2 5" : undefined}
+            />
+          );
+        })}
+      </g>
+    </svg>
+  );
+}
+export default function CityMap(p: MapProps) {
   const div = useRef<HTMLDivElement>(null),
     map = useRef<maplibregl.Map | null>(null);
   const latest = useRef(p);
@@ -214,6 +313,8 @@ export default function CityMap(
   );
   latest.current = p;
   const [, draw] = useState(0);
+  const [engine, setEngine] = useState<typeof maplibregl>();
+  const [interactive, setInteractive] = useState(false);
   const { q, c, active, data, routeIndex } = p;
   const stale = data?.results
     .find((r) => r.id === p.selected)
@@ -246,19 +347,48 @@ export default function CityMap(
       { padding: { top: 60, bottom: 42, left: 18, right: 18 }, duration },
     );
   }
+  const camera = useMapCamera(route?.bounds, p.focus, q.people, (lon, lat) => {
+    if (active !== null) {
+      const near = c.areas.find(
+        (a) => Math.hypot(a.lon - lon, a.lat - lat) < 0.0016,
+      );
+      p.onPin({
+        lon,
+        lat,
+        place: near?.name ?? "Pin · " + lat.toFixed(4) + ", " + lon.toFixed(4),
+      });
+    }
+  });
   useEffect(() => {
-    if (!div.current) return;
+    // Keep a direct path to the SVG renderer for drivers that report WebGL
+    // support but fail to paint the canvas.
+    if (new URLSearchParams(window.location.search).get("map") === "svg")
+      return;
+    let disposed = false;
+    import("maplibre-gl")
+      .then(({ default: lib }) => {
+        if (!disposed) setEngine(() => lib);
+      })
+      .catch((error) =>
+        console.warn("Using the built-in map. MapLibre did not load.", error),
+      );
+    return () => {
+      disposed = true;
+    };
+  }, []);
+  useEffect(() => {
+    if (!div.current || !engine) return;
     let m: maplibregl.Map;
     try {
       // Serve the matching worker from this origin, including in browsers
       // that restrict worker scripts created from blob URLs.
-      maplibregl.setWorkerUrl(
+      engine.setWorkerUrl(
         new URL("maplibre-gl/dist/maplibre-gl-csp-worker.js", import.meta.url)
           .href,
       );
-      m = new maplibregl.Map({
+      m = new engine.Map({
         container: div.current,
-        style: style(),
+        style: style(latest.current.overview),
         center: [72.93, 19.08],
         zoom: 10,
         minZoom: 9,
@@ -273,9 +403,9 @@ export default function CityMap(
         attributionControl: false,
       });
     } catch (error) {
-      console.error("MapLibre startup failed", error);
-      latest.current.onError(
-        "Map initialization failed. Check that WebGL is enabled.",
+      console.warn(
+        "Using the built-in map. WebGL initialization failed.",
+        error,
       );
       return;
     }
@@ -284,6 +414,20 @@ export default function CityMap(
     reset(m, 0);
     m.touchZoomRotate.disableRotation();
     m.on("move", render);
+    // MapLibre can fire "load" even when every source request failed.
+    // Only hide the inline drawing once there is real basemap geometry.
+    const checkTiles = () => {
+      const hasTiles = ["water", "transportation", "landcover", "park"].some(
+        (sourceLayer) =>
+          m.querySourceFeatures("local", { sourceLayer }).length > 0,
+      );
+      setInteractive(hasTiles);
+    };
+    m.on("idle", checkTiles);
+    m.on("webglcontextlost", () => setInteractive(false));
+    m.on("error", (event) => {
+      console.warn("MapLibre resource error", event.error);
+    });
     // MapLibre fetches TileJSON even for hidden layers. Keep the initial
     // view local and add online detail only after the overview is usable.
     const detail = () => {
@@ -296,7 +440,7 @@ export default function CityMap(
       m.off("zoomend", detail);
     };
     m.once("load", () => {
-      latest.current.onReady(true);
+      checkTiles();
       render();
       m.on("zoomend", detail);
       detail();
@@ -333,7 +477,7 @@ export default function CityMap(
       m.remove();
       map.current = null;
     };
-  }, []);
+  }, [engine]);
   useEffect(() => {
     const m = map.current;
     if (!m) return;
@@ -345,21 +489,20 @@ export default function CityMap(
     return () => {
       m.off("style.load", update);
     };
-  }, [c]);
+  }, [c, engine]);
   const pins = q.people.map((a) => a.lon + "," + a.lat).join("|");
   useEffect(() => {
     const m = map.current;
     if (!m) return;
     const places = latest.current.q.people;
     if (places.every((a) => m.getBounds().contains([a.lon, a.lat]))) return;
-    const bounds = new maplibregl.LngLatBounds();
-    for (const a of places) bounds.extend([a.lon, a.lat]);
+    const bounds = boundsOf(places.map((a) => [a.lon, a.lat]));
     m.fitBounds(bounds, {
       padding: Math.min(60, m.getContainer().clientHeight / 4),
       maxZoom: 12,
       duration: 350,
     });
-  }, [pins]);
+  }, [pins, engine]);
   useEffect(() => {
     if (
       p.focus &&
@@ -372,7 +515,7 @@ export default function CityMap(
         zoom: Math.max(11.5, map.current.getZoom()),
         duration: 450,
       });
-  }, [p.focus]);
+  }, [p.focus, engine]);
   useEffect(() => {
     const m = map.current;
     if (!m) return;
@@ -403,17 +546,17 @@ export default function CityMap(
       m.off("style.load", update);
       m.off("resize", resize);
     };
-  }, [route, c]);
-  const m = map.current;
+  }, [route, c, engine]);
+  const m = interactive ? map.current : null;
   const project = (a: { lon: number; lat: number }) =>
-    m!.project([a.lon, a.lat]);
+    m ? m.project([a.lon, a.lat]) : camera.project(a);
   const ranks = new Map(data?.results.map((r, i) => [r.id, i + 1]));
   const matches = data ? c.areas.filter((a) => ranks.has(a.id)) : [];
   const labels: React.ReactNode[] = [];
-  if (m) {
-    const w = m.getContainer().clientWidth,
-      h = m.getContainer().clientHeight,
-      z = m.getZoom();
+  {
+    const w = m?.getContainer().clientWidth ?? camera.w,
+      h = m?.getContainer().clientHeight ?? camera.h,
+      z = m?.getZoom() ?? 10 + Math.log2(camera.scale);
     const boxes: number[][] = [
       [125, 46, 124, 29],
       [w - 165, 43, 165, 30],
@@ -482,17 +625,16 @@ export default function CityMap(
                   className="leader"
                   key={"lead" + a.id}
                   style={{
-                    left: x,
-                    top: y,
+                    ...pixelPosition(x, y),
                     width: Math.hypot(dx, dy),
                     transform: "rotate(" + Math.atan2(dy, dx) + "rad)",
                   }}
                 />,
               );
-            return { left: x + dx, top: y + dy };
+            return pixelPosition(x + dx, y + dy);
           }
         }
-        return chosen ? { left: x, top: y } : null;
+        return chosen ? pixelPosition(x, y) : null;
       };
       if (rent && v) {
         const band = [40000, 55000, 70000, 85000].filter((n) => v >= n).length;
@@ -530,13 +672,13 @@ export default function CityMap(
           );
       } else if (!rent && r) {
         const position = route
-          ? { left: x, top: y }
+          ? pixelPosition(x, y)
           : r <= 10 || chosen
             ? chosen
               ? place(20, 20, 40)
               : place(15, 15, 34)
             : reserve(x, y, 15, 15)
-              ? { left: x, top: y }
+              ? pixelPosition(x, y)
               : null;
         if (position)
           labels.push(
@@ -557,7 +699,7 @@ export default function CityMap(
           <span
             key={a.id}
             className="selectedStation"
-            style={{ left: x, top: y }}
+            style={pixelPosition(x, y)}
             aria-label={a.name + " selected"}
           />,
         );
@@ -592,7 +734,7 @@ export default function CityMap(
           <button
             key={"s" + a.id}
             className="station"
-            style={{ left: x1, top: y }}
+            style={pixelPosition(x1, y)}
             onClick={() => p.select(a.id)}
           >
             {name}
@@ -602,66 +744,84 @@ export default function CityMap(
   }
   return (
     <>
-      <div ref={div} className="absolute inset-0" />
+      <div
+        className="mapDrawing"
+        ref={camera.ref}
+        {...camera.handlers}
+        hidden={!!m}
+      >
+        {!m && (
+          <OverviewMap
+            x={camera.x}
+            y={camera.y}
+            scale={camera.scale}
+            overview={p.overview}
+            route={route}
+          />
+        )}
+      </div>
+      <div
+        ref={div}
+        className="absolute inset-0"
+        style={{ visibility: m ? "visible" : "hidden" }}
+      />
       {stale && (
         <div className="instruction" role="alert">
           Route data missing. Run the search again.
         </div>
       )}
-      {m && (
-        <div className="overlays">
-          {!rent &&
-            !route &&
-            matches.map((a) => {
-              let { x, y } = project(a);
-              return (
-                <button
-                  key={a.id}
-                  className="match"
-                  style={{ left: x, top: y }}
-                  title={a.name + " · works for everyone"}
-                  onClick={() => p.select(a.id)}
-                />
-              );
-            })}
-          {labels}
-          {q.people.map((a, i) => {
-            if (route && routeIndex !== null && i !== routeIndex) return null;
+      <div className="overlays">
+        {!rent &&
+          !route &&
+          matches.map((a) => {
             const { x, y } = project(a);
             return (
               <button
-                aria-label={
-                  route
-                    ? "Show route " + letters[i] + " for " + a.name
-                    : "Move pin for " + a.name
-                }
-                className={"pin " + (active === i ? "moving" : "")}
-                data-person={i}
-                key={i}
-                style={{ left: x, top: y }}
-                onClick={() =>
-                  route
-                    ? p.showRoute(i)
-                    : active !== null
-                      ? p.onPin(a)
-                      : p.pick(i)
-                }
-              >
-                <svg width="40" height="49" viewBox="0 0 40 49">
-                  <path
-                    d="M20 47C17 44 2 29 2 20a18 18 0 1 1 36 0c0 9-15 24-18 27Z"
-                    fill="currentColor"
-                    stroke="white"
-                    strokeWidth="2.6"
-                  />
-                  <circle cx="20" cy="20" r="12" fill="white" />
-                </svg>
-                <b>{letters[i]}</b>
-              </button>
+                key={a.id}
+                className="match"
+                style={pixelPosition(x, y)}
+                title={a.name + " · works for everyone"}
+                onClick={() => p.select(a.id)}
+              />
             );
           })}
-        </div>
-      )}
+        {labels}
+        {q.people.map((a, i) => {
+          if (route && routeIndex !== null && i !== routeIndex) return null;
+          const { x, y } = project(a);
+          return (
+            <button
+              aria-label={
+                route
+                  ? "Show route " + letters[i] + " for " + a.name
+                  : "Move pin for " + a.name
+              }
+              className={"pin " + (active === i ? "moving" : "")}
+              data-person={i}
+              key={i}
+              style={pixelPosition(x, y)}
+              onClick={() =>
+                route
+                  ? p.showRoute(i)
+                  : active !== null
+                    ? p.onPin(a)
+                    : p.pick(i)
+              }
+            >
+              <svg width="40" height="49" viewBox="0 0 40 49">
+                <path
+                  d="M20 47C17 44 2 29 2 20a18 18 0 1 1 36 0c0 9-15 24-18 27Z"
+                  fill="currentColor"
+                  stroke="white"
+                  strokeWidth="2.6"
+                />
+                <circle cx="20" cy="20" r="12" fill="white" />
+              </svg>
+              <b>{letters[i]}</b>
+            </button>
+          );
+        })}
+      </div>
       {route ? (
         <div
           className="toggle routeToggle"
@@ -701,15 +861,23 @@ export default function CityMap(
         </div>
       )}
       <div className="zoom">
-        <button aria-label="Zoom in" onClick={() => m?.zoomIn()}>
+        <button
+          aria-label="Zoom in"
+          onClick={() => (m ? m.zoomIn() : camera.zoom(2))}
+        >
           <Plus />
         </button>
-        <button aria-label="Zoom out" onClick={() => m?.zoomOut()}>
+        <button
+          aria-label="Zoom out"
+          onClick={() => (m ? m.zoomOut() : camera.zoom(0.5))}
+        >
           <Minus />
         </button>
         <button
           aria-label="Reset map"
-          onClick={() => m && (route ? fitJourney(m, route) : reset(m))}
+          onClick={() =>
+            m ? (route ? fitJourney(m, route) : reset(m)) : camera.reset()
+          }
         >
           <LocateFixed />
         </button>

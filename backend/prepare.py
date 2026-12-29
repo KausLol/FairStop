@@ -6,9 +6,16 @@ import io
 from collections import defaultdict
 from zipfile import ZipFile
 
-import orjson
-
 from tools.inspect_feeds import FEEDS, RAW, seconds, service_days
+
+try:
+    from orjson import dumps
+except ImportError:
+    # The frontend build can run before Python function dependencies install.
+    import json
+
+    def dumps(value):
+        return json.dumps(value, ensure_ascii=False, separators=(",", ":")).encode()
 
 ROOT = RAW.parents[1]
 DEST = RAW.parent / "compiled"
@@ -132,7 +139,7 @@ def compile_feed(mode, filename):
     assert shapes.keys() == geometry.keys()
     with gzip.open(DEST / (mode + ".json.gz"), "wb", compresslevel=3) as out:
         out.write(
-            orjson.dumps(
+            dumps(
                 {
                     "stops": stops,
                     "service": service,
@@ -181,16 +188,20 @@ def compile_feed(mode, filename):
     ]
 
 
-if __name__ == "__main__":
+def prepare():
     DEST.mkdir(exist_ok=True)
     public = ROOT / "public"
     public.mkdir(exist_ok=True)
     features = [feature for mode, file in FEEDS.items() for feature in compile_feed(mode, file)]
     (public / "network.json").write_bytes(
-        orjson.dumps(
+        dumps(
             {
                 "type": "FeatureCollection",
                 "features": features,
             }
         )
     )
+
+
+if __name__ == "__main__":
+    prepare()

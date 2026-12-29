@@ -23,7 +23,7 @@ FairStop ranks areas near local train and metro stations by travel time and chec
 
 ## Run Locally
 
-Use PowerShell on Windows with Python 3.12, [uv](https://docs.astral.sh/uv/), Node.js 24, npm and a WebGL-capable browser. Run the following commands from the project root.
+Use PowerShell on Windows with Python 3.12, [uv](https://docs.astral.sh/uv/), Node.js 24 and npm. Run the following commands from the project root.
 
 ### 1. Download the timetables
 
@@ -51,17 +51,27 @@ npm.cmd ci
 
 ### 3. Start FairStop
 
-Run the API in one terminal and the web app in another.
+From the FairStop folder, start both servers with one command. For everyday use, the local production build runs without a hot-reload WebSocket.
 
 ```powershell
-.venv\Scripts\python.exe -m uvicorn backend.api:app --host 127.0.0.1 --port 8010
+npm.cmd run local
 ```
 
-```powershell
-npm.cmd run dev -- --webpack -H 127.0.0.1 -p 3000
-```
+The launcher checks the local files, starts the Python API on port 8010 and waits for it before starting Next.js. It can also reuse an existing FairStop API on that port. Press Ctrl+C to stop the servers the launcher started.
 
-Open [FairStop](http://127.0.0.1:3000) and select **Find areas** to compare the example destinations in BKC and Lower Parel. If the current date falls outside the timetable range, select **29 December 2026** in **Trip settings**.
+Open [FairStop](http://127.0.0.1:3100) and select **Find areas** to compare the example destinations in BKC and Lower Parel. If the current date falls outside the timetable range, select **29 December 2026** in **Trip settings**.
+
+For development, `npm.cmd run dev` starts [the hot-reloading version](http://127.0.0.1:3000). React receives its debug data with the page so the controls can start if the browser blocks the development socket. Next.js may still retry the socket or refresh the page, so use port 3100 for uninterrupted sessions.
+
+The page includes an interactive SVG map drawn from the local tiles and train network. MapLibre adds street detail when WebGL and the tile worker are available. If WebGL fails, you can still drag the map, zoom, move pins, compare rents and view routes. For graphics drivers that report WebGL support but display a blank canvas, open [the SVG map](http://127.0.0.1:3100/?map=svg) to skip WebGL entirely.
+
+## Hosting on Vercel
+
+Git excludes the compiled timetables and the generated map. The build command in `vercel.json` runs `python3 -m tools.hosted_data` before Next.js. It verifies the pinned feed downloads against the inspected files, compiles the timetables, and downloads the Mumbai tiles. Keep the project root at the repository root and use the repository’s build command. The build needs Python 3 and curl.
+
+The hosted build excludes the local `data/rents.csv`. Without a separately licensed rent file, hosted searches show commute results with no rent data. Review the [data terms](#licence-and-credits) before publishing.
+
+After deployment, check that `/network.json`, `/tiles/10-719-456.pbf` and `/api/catalog` all return HTTP 200. A missing network or tile usually means the generated files were omitted. Check the function logs for missing files under `data/compiled` if the catalogue fails.
 
 ## How FairStop checks rent
 

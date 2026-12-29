@@ -66,6 +66,18 @@ def test_boundaries_and_ranks():
         assert rows[0]["price"] == expected
 
 
+def test_hosted_catalog_without_lifespan(monkeypatch):
+    from api.index import app as hosted
+
+    monkeypatch.delattr(hosted.state, "db", raising=False)
+    client = TestClient(hosted)
+    response = client.get("/api/catalog")
+    assert response.status_code == 200
+    catalog = response.json()
+    assert catalog["areas"] and catalog["stops"]
+    assert all(a["station"] in catalog["stops"] for a in catalog["areas"])
+
+
 def test_three_person():
     with TestClient(app) as client:
         data = example()

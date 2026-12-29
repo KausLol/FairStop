@@ -4,18 +4,22 @@
   "license": "MIT",
   "version": "0.1.0",
   "scripts": {
-    "dev": "next dev",
+    "dev": "node tools/dev.mjs",
+    "local": "npm run build && node tools/dev.mjs --production",
     "build": "next build --webpack",
     "start": "next start",
     "check": "tsc --noEmit"
   },
   "dependencies": {
     "@fontsource-variable/google-sans": "^6.0.1",
+    "@mapbox/vector-tile": "^2.0.5",
     "lucide-react": "^0.562.0",
     "maplibre-gl": "^5.10.0",
     "next": "^16.0.0",
+    "pbf": "^4.0.2",
     "react": "^19.2.0",
-    "react-dom": "^19.2.0"
+    "react-dom": "^19.2.0",
+    "simplify-js": "^1.2.4"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.1.0",

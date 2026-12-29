@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { Info } from "lucide-react";
-import type CityMap from "./Map";
+import CityMap from "./Map";
 import type { MapProps } from "./Map";
 
 function MapCredits() {
@@ -69,62 +69,12 @@ function MapCredits() {
 }
 
 export default function MapPanel(props: MapProps) {
-  const [MapView, setMapView] = useState<typeof CityMap>();
-  const [attempt, setAttempt] = useState(0);
-  const [failure, setFailure] = useState("");
-  const [ready, setReady] = useState(false);
-  useEffect(() => {
-    let disposed = false;
-    import("./Map").then(
-      ({ default: View }) => {
-        if (!disposed) setMapView(() => View);
-      },
-      () => {
-        if (!disposed) setFailure("The map files couldn’t load.");
-      },
-    );
-    return () => {
-      disposed = true;
-    };
-  }, [attempt]);
-
-  useEffect(() => {
-    if (ready || failure) return;
-    const timeout = setTimeout(
-      () => setFailure("The map took too long to start."),
-      20000,
-    );
-    return () => clearTimeout(timeout);
-  }, [ready, failure, attempt]);
-
   return (
     <section
       className={"map " + (props.active !== null ? "placing" : "")}
       aria-label="Mumbai map"
     >
-      {failure ? (
-        <div className="maperror" role="alert">
-          {failure} You can still search by name and use the results list.
-          <button
-            onClick={() => {
-              setReady(false);
-              setFailure("");
-              setAttempt((n) => n + 1);
-            }}
-          >
-            Retry map
-          </button>
-          {props.active !== null && (
-            <button onClick={() => props.pick(null)}>Cancel pin</button>
-          )}
-        </div>
-      ) : MapView ? (
-        <MapView {...props} onReady={setReady} onError={setFailure} />
-      ) : (
-        <div className="loading absolute inset-0" role="status">
-          Preparing map…
-        </div>
-      )}
+      <CityMap {...props} />
       <MapCredits />
     </section>
   );
