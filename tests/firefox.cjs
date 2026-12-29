@@ -29,7 +29,17 @@ for (const path of ["/", "/?map=svg"]) {
     await page.getByRole("dialog").waitFor();
     await button("Close").click();
     await button("Rent").click();
-    await page.locator(".swatches").waitFor();
+    await page
+      .locator(".swatches, .rentNotice:not(:has-text('Loading'))")
+      .waitFor();
+    if (await page.locator(".swatches").count()) {
+      await page.locator(".amount").first().waitFor();
+    } else {
+      assert.match(
+        await page.locator(".rentNotice").innerText(),
+        /No rent data for 2 BHK/,
+      );
+    }
     await button("Commute").click();
     assert.ok(blocked, "Test requires the development server on port 3000");
 

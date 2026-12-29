@@ -1,3 +1,4 @@
+from collections import Counter
 from time import perf_counter
 
 from fastapi.testclient import TestClient
@@ -39,6 +40,26 @@ def test_commute_only_checkout(tmp_path, monkeypatch):
     assert label(area["rents"].get(2), 70000) == "No rent data"
 
 
+def test_vercel_uses_only_published_rents(tmp_path, monkeypatch):
+    header = (api.DATA / "rents.example.csv").read_text().strip()
+    monkeypatch.setattr(api, "DATA", tmp_path)
+    monkeypatch.setenv("VERCEL", "1")
+    stations = {"test": ("Test", 72.85, 19.12)}
+    (tmp_path / "rents.example.csv").write_text(header + "\n")
+    row = "test,Test,2,1,2,3,https://example.org,2026-12-25,test,low\n"
+    (tmp_path / "rents.csv").write_text(header + "\n" + row.replace("Test,", "Private,"))
+    assert api.load_rents(stations)[0]["rents"] == {}
+    (tmp_path / "rents.public.csv").write_text(header + "\n" + row)
+    [area] = api.load_rents(stations)
+    assert area["name"] == "Test"
+    assert area["rents"][2]["typical"] == 2
+    assert 1 not in area["rents"]
+    monkeypatch.delenv("VERCEL")
+    assert api.load_rents(stations)[0]["name"] == "Private"
+    (tmp_path / "rents.csv").unlink()
+    assert api.load_rents(stations)[0]["name"] == "Test"
+
+
 def test_boundaries_and_ranks():
     assert [label({"typical": n}, 100) for n in (100, 115, 116)] == [
         "Within",
@@ -69,13 +90,16 @@ def test_boundaries_and_ranks():
 def test_hosted_catalog_without_lifespan(monkeypatch):
     from api.index import app as hosted
 
-    monkeypatch.delattr(hosted.state, "db", raising=False)
+    monkeypatch.setenv("VERCEL", "1")
+    monkeypatch.setattr(hosted, "state", type(hosted.state)())
     client = TestClient(hosted)
     response = client.get("/api/catalog")
     assert response.status_code == 200
     catalog = response.json()
     assert catalog["areas"] and catalog["stops"]
     assert all(a["station"] in catalog["stops"] for a in catalog["areas"])
+    counts = Counter(bhk for area in catalog["areas"] for bhk in area["rents"])
+    assert counts == {"1": 7, "2": 11, "3": 1}
 
 
 def test_three_person():

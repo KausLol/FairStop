@@ -189,6 +189,7 @@ function style(overview: Overview): StyleSpecification {
 export type MapProps = {
   overview: Overview;
   c: Catalog;
+  catalogFailed: boolean;
   q: Query;
   data: ResponseData | null;
   active: number | null;
@@ -328,6 +329,14 @@ export default function CityMap(p: MapProps) {
     return result && area ? trace(area, result, q, routeIndex) : null;
   }, [p.selected, routeIndex, c, data, q, stale]);
   const rent = p.rent && !route;
+  let rentNotice = "";
+  if (rent) {
+    if (p.catalogFailed)
+      rentNotice = "Rent data unavailable. Retry the timetable.";
+    else if (!c.today) rentNotice = "Loading rents…";
+    else if (!c.areas.some((area) => price(area, q)))
+      rentNotice = `No rent data for ${q.bhk} BHK`;
+  }
   const routeColors =
     routeIndex === null
       ? pinColors.slice(0, q.people.length)
@@ -890,6 +899,10 @@ export default function CityMap(p: MapProps) {
           <button onClick={() => p.pick(null)}>
             <X size={16} />
           </button>
+        </div>
+      ) : rentNotice ? (
+        <div className="legend rentNotice" role="status">
+          {rentNotice}
         </div>
       ) : (
         <div className="legend">

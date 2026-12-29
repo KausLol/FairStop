@@ -323,6 +323,7 @@ export default function FairStop({
         <MapPanel
           overview={overview}
           c={c}
+          catalogFailed={catalogFailed}
           q={q}
           active={active}
           data={data}

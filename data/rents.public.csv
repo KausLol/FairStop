@@ -1,0 +1,20 @@
+station_id,locality,bhk,rent_low,rent_typical,rent_high,source_url,source_date,listing_type,confidence
+rail:ADH,Andheri West,1,47500,47500,47500,https://www.ghar4.rent/rent/mumbai,2026-12-25,whole-flat asking rent,low
+rail:ADH,Andheri West,3,100000,100000,100000,https://www.ghar4.rent/rent/mumbai,2026-12-25,whole-flat asking rent,low
+rail:ADH,Andheri East,1,45000,45000,45000,https://www.ghar4.rent/rent/mumbai,2026-12-25,whole-flat asking rent,low
+rail:ADH,Andheri East,2,78000,78000,78000,https://www.ghar4.rent/rent/mumbai,2026-12-25,whole-flat asking rent,low
+rail:CMBR,Chembur,1,50000,50000,50000,https://www.ghar4.rent/rent/mumbai,2026-12-25,whole-flat asking rent,low
+rail:GMN,Goregaon West,2,65000,65000,65000,https://www.ghar4.rent/rent/mumbai,2026-12-25,whole-flat asking rent,low
+rail:GMN,Goregaon East,1,40000,40000,40000,https://www.ghar4.rent/rent/mumbai,2026-12-25,whole-flat asking rent,low
+rail:GMN,Goregaon East,2,71000,71000,71000,https://www.ghar4.rent/rent/mumbai,2026-12-25,whole-flat asking rent,low
+rail:TNA,Thane,1,25000,25000,25000,https://www.ghar4.rent/rent/mumbai,2026-12-25,whole-flat asking rent,low
+rail:MDD,Malad West,2,60000,60000,60000,https://www.ghar4.rent/rent/mumbai,2026-12-25,whole-flat asking rent,low
+rail:MDD,Malad East,2,59000,59000,59000,https://www.ghar4.rent/rent/mumbai,2026-12-25,whole-flat asking rent,low
+rail:CLA,Kurla East,1,49000,49000,49000,https://www.ghar4.rent/rent/mumbai,2026-12-25,whole-flat asking rent,low
+rail:CLA,Kurla East,2,65000,65000,65000,https://www.ghar4.rent/rent/mumbai,2026-12-25,whole-flat asking rent,low
+rail:GC,Ghatkopar,2,46500,46500,46500,https://www.ghar4.rent/rent/mumbai,2026-12-25,whole-flat asking rent,low
+metro:worli,Worli,2,75000,75000,75000,https://www.ghar4.rent/rent/mumbai,2026-12-25,whole-flat asking rent,low
+rail:VK,Vikhroli,1,34000,34000,34000,https://www.ghar4.rent/rent/mumbai,2026-12-25,whole-flat asking rent,low
+rail:VK,Vikhroli,2,46000,46000,46000,https://www.ghar4.rent/rent/mumbai,2026-12-25,whole-flat asking rent,low
+metro:bandra_kurla_complex,Bandra Kurla Complex,2,80000,80000,80000,https://www.ghar4.rent/rent/mumbai,2026-12-25,whole-flat asking rent,low
+rail:DR,Dadar,2,85000,85000,85000,https://www.ghar4.rent/rent/mumbai,2026-12-25,whole-flat asking rent,low

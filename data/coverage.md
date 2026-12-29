@@ -1,8 +1,10 @@
 # Rent data
 
-FairStop works without rent figures. To add your own data, copy [rents.example.csv](rents.example.csv) to `data/rents.csv` if that file doesn't already exist. Git ignores the local copy. Add one row per station ID, locality and BHK size. Use the exact station ID from the API's `/catalog` response and keep East and West separate when the source distinguishes them.
+FairStop includes a [public snapshot](rents.public.csv). To use a separate local dataset, copy [rents.example.csv](rents.example.csv) to `data/rents.csv` if that file doesn't already exist. Git ignores the local copy. Add one row per station ID, locality and BHK size. Use the exact station ID from the API's `/catalog` response and keep East and West separate when the source distinguishes them.
 
-Record monthly whole-flat asking rents in rupees, the source URL, the publication date in YYYY-MM-DD format, the listing type and confidence. Leave missing observations out. Never treat a missing value as zero. Restart the API after editing the CSV. The current [area detail](../app/results.tsx) and [guide](../app/forms.tsx) name Ghar4Rent explicitly. If you change providers, update both credits before publishing.
+Record monthly whole-flat asking rents in rupees, the source URL, the publication date in YYYY-MM-DD format, the listing type and confidence. Leave missing observations out. Never treat a missing value as zero. Restart the API after editing the CSV.
+
+For Vercel, include only approved rows in `data/rents.public.csv`, with the same header. The API publishes all of these rows, including source links. A local checkout uses this public file when `data/rents.csv` is absent. Without either file, the app supports commute comparisons and shows “No rent data” in the Rent tab.
 
 ## Reference snapshot · 25 December 2026
 

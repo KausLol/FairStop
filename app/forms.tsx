@@ -26,7 +26,6 @@ import {
   names,
   money,
   schedule,
-  rentSource,
 } from "./model";
 export function NumberField({
   label,
@@ -599,8 +598,8 @@ export function Guide() {
         travel.
       </p>
       <p>
-        <a href={rentSource}>Ghar4Rent rent index</a> · 25 Dec 2026. Low
-        confidence, one source. Map from OpenFreeMap, OpenMapTiles and{" "}
+        Select a rent label to see the source, date and confidence for that
+        figure. Map from OpenFreeMap, OpenMapTiles and{" "}
         <a href="https://www.openstreetmap.org/copyright">
           © OpenStreetMap contributors
         </a>

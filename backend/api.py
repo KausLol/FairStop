@@ -1,4 +1,5 @@
 import csv
+import os
 from collections import defaultdict
 from contextlib import asynccontextmanager
 from datetime import date, datetime, time, timedelta, timezone
@@ -53,8 +54,11 @@ class Query(BaseModel):
 
 def load_rents(stations):
     rows = defaultdict(dict)
-    rent_file = DATA / "rents.csv"
-    if not rent_file.exists():
+    # The catalogue is public. Never read a local working copy on Vercel.
+    rent_file = DATA / "rents.public.csv"
+    if not os.getenv("VERCEL") and (DATA / "rents.csv").is_file():
+        rent_file = DATA / "rents.csv"
+    if not rent_file.is_file():
         rent_file = DATA / "rents.example.csv"
     with rent_file.open(encoding="utf-8-sig", newline="") as f:
         for r in csv.DictReader(f):

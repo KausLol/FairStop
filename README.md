@@ -78,7 +78,13 @@ FairStop looks up the typical monthly asking rent for the selected BHK size and 
 
 Areas without a matching figure remain in commute comparisons and show **No rent data**. FairStop never estimates a missing price from nearby stations. Asking rents are a guide to affordability. Availability can vary.
 
-The repository includes a [CSV template](data/rents.example.csv). To enable rent comparisons, copy it to `data/rents.csv` if that file does not already exist, add published figures you have permission to use and restart the API. Git ignores the local file. See the [rent guide](data/coverage.md) for the data format and source limitations.
+FairStop includes [19 published figures](data/rents.public.csv) across 14 localities. To work with a separate dataset, create `data/rents.csv` using the [CSV template](data/rents.example.csv) and restart the API. This file replaces the public snapshot locally. See the [rent guide](data/coverage.md) for coverage and source limitations.
+
+### Rents on Vercel
+
+Vercel reads `data/rents.public.csv` for both map labels and budget comparisons. Include this file in the deployed branch or upload. **Every row is public through `/api/catalog`.** Only include figures you have permission to share. The local working file `data/rents.csv` stays out of Git and Vercel uploads.
+
+After redeploying, check [the hosted catalogue](https://fair-stop.vercel.app/api/catalog). If every `rents` object is empty, the deployment has no rent figures. Commute searches still work.
 
 ## How FairStop ranks areas
 
@@ -113,7 +119,7 @@ The timetable data, map and other third-party assets have their own terms.
 | [TracksideTransport local trains][rail] | 28 Nov 2026 – 31 May 2027. An unofficial compilation of Central and Western Railway timetables. The feed database is under [ODbL 1.0][odbl]. Track geometry and coordinates © OpenStreetMap contributors. Station names, codes and line order come from Wikipedia contributors under [CC BY-SA 4.0][cc]. |
 | [BLRTransit buses][bus] | 20 Dec 2026 – 18 Jun 2027. Aayush Rai’s repository uses [MIT-0][mit0]. The feed covers BEST, KDMT, TMT, VVMT and NMMT. |
 | [India Metro via reclaim.city][metro] | 7 Dec 2026 – 7 Dec 2027. The catalogue lists ODbL for OpenStreetMap stations and tracks. It gives no separate licence for the MMOPL, MMMOCL, MMRCL and CIDCO timetables. |
-| [Ghar4Rent rent index, Mumbai][rent] | The [reference figures](data/coverage.md) are dated 25 Dec 2026. The [publisher][press] explains how to quote individual figures with credit. Permission to redistribute the CSV remains unconfirmed. |
+| [Ghar4Rent rent index, Mumbai][rent] | FairStop publishes the [19 figures dated 25 Dec 2026](data/coverage.md) with permission. The MIT licence covers the code and documentation only. See the [publisher’s guidance][press] before reusing figures. |
 | [OpenFreeMap][map] | Keep the map credits visible for [OpenMapTiles](https://openmaptiles.org/) and [© OpenStreetMap contributors][osm]. OpenStreetMap data uses ODbL 1.0. |
 | [Google Sans][font] and [Lucide](https://lucide.dev/license) | Google Sans uses SIL OFL 1.1. Lucide includes ISC and MIT notices. Keep the relevant notices when distributing bundled assets. |
 

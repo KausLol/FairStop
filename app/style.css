@@ -1221,8 +1221,14 @@ summary {
     width: 33px;
     height: 33px;
   }
-  main:not(.mapOnly) .legend {
+  main:not(.mapOnly) .legend:not(.rentNotice) {
     display: none;
+  }
+  main:not(.mapOnly) .rentNotice {
+    bottom: 12px;
+    left: 10px;
+    padding: 8px 10px;
+    max-width: calc(100% - 142px);
   }
   .mapOnly .legend {
     max-width: calc(100% - 24px);

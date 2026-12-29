@@ -21,6 +21,7 @@ import {
   names,
   letters,
   schedule,
+  rentSource,
 } from "./model";
 
 export function Results({
@@ -271,7 +272,9 @@ export function Detail({
             </p>
             <p>
               <a href={rent.source} target="_blank" rel="noreferrer">
-                Ghar4Rent rent index
+                {rent.source === rentSource
+                  ? "Ghar4Rent rent index"
+                  : "Rent source"}
               </a>{" "}
               · {rent.date} · {rent.type}
             </p>
