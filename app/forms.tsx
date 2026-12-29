@@ -429,8 +429,8 @@ export function Settings({
     <>
       <h2>Trip settings</h2>
       <p>
-        Times use the Mumbai service day. We sample three arrive-by times in the
-        30 minutes ending at each deadline.
+        FairStop uses Mumbai time and checks three arrival times — the one you
+        choose, 15 minutes earlier and 30 minutes earlier.
       </p>
       <div className="fields">
         <label className="field">
@@ -488,7 +488,10 @@ export function Settings({
         Line 1 for morning metro journeys.
       </p>
       <h3>Balanced ranking</h3>
-      <p>Lower is better. We normalise these weights to 100%.</p>
+      <p>
+        Lower scores rank higher. FairStop converts your slider settings into
+        percentages.
+      </p>
       {names.map((n, i) => (
         <label key={i} className="slider">
           {n}
@@ -517,31 +520,59 @@ export function Guide() {
     <>
       <h2>How FairStop works</h2>
       <p>
-        Two example pins are ready to try. Edit each name, search for a stop or
-        area, or use the crosshair to pin an exact office. Open the arrival time
-        to set limits, modes and office days.
-      </p>
-      <h3>Commute and budget</h3>
-      <p>
-        We compare one-way morning journeys, including walks, changes and time
-        left before the deadline. At least two of three samples must fit. Weekly
-        time is the sum of each person’s median multiplied by their days.
+        Try <strong>Find areas</strong> with the example trips to BKC and Lower
+        Parel, or replace the pins with your own destinations. Search for a
+        station or locality, or use the crosshair to mark an office or college.
       </p>
       <p>
-        Balanced scores combine normalised longest commute, weekly total and
-        rent. Fairest minimises the longest commute. Fastest minimises weekly
-        time. Cheapest starts with the lowest rent. Areas missing rent stay in
-        commute comparisons.
+        Tap the time beside each name to set office days, travel modes and
+        limits on commute time and transfers. Then choose a flat size and enter
+        the monthly rent you can afford together.
+      </p>
+      <h3>Which areas make the list?</h3>
+      <p>
+        If you start at 9:30, FairStop checks whether you can get there by 9:00,
+        9:15 and 9:30. An area qualifies when everyone can make at least two of
+        their three arrival times within their own commute limits.
       </p>
       <p>
-        Stretch means up to 15% above budget. A price is no guarantee of
-        availability. The same station walk applies on either side. Only
-        published rents appear on the rent map.
+        The median one-way commute includes walking, waiting, transfers and time
+        left before the chosen arrival time. FairStop assumes the same walk from
+        home on both sides of a station. You can change the walk in{" "}
+        <strong>Trip settings</strong>.
+      </p>
+      <h3>How to compare areas</h3>
+      <p>
+        <strong>Fairest</strong> compares the longest commute in each area. Two
+        40-minute trips beat a 20-minute trip paired with a 55-minute one.
+      </p>
+      <p>
+        <strong>Fastest</strong> looks for the lowest weekly total. FairStop
+        multiplies each person’s one-way commute by their office days, then adds
+        everyone’s time together.
+      </p>
+      <p>
+        <strong>Cheapest</strong> sorts by typical rent for your flat size.{" "}
+        <strong>Balanced</strong> weighs rent against the longest commute and
+        the group’s weekly travel time. You can adjust those weights in{" "}
+        <strong>Trip settings</strong>.
+      </p>
+      <h3>What the rent labels mean</h3>
+      <p>
+        <strong>Within</strong> means the typical rent fits your budget.{" "}
+        <strong>Stretch</strong> means it’s up to 15% above budget. Tick{" "}
+        <strong>Show over budget</strong> to see areas above that. You can still
+        compare commutes where rent data is missing.
+      </p>
+      <p>
+        Tap a price on the <strong>Rent</strong> map to see its source, date and
+        confidence level. A published rent doesn’t guarantee a flat is available
+        at that price.
       </p>
       <h3>Metro schedules</h3>
       <p>
-        First and last through trains from each end, in Mumbai time. Times
-        between trains are approximate.
+        These are the first and last through trains from each end of the line,
+        in Mumbai time. The gaps between trains are approximate.
       </p>
       <div className="timetable">
         <a href="https://www.reliancemumbaimetro.com/metro-train-schedule">
@@ -570,9 +601,10 @@ export function Guide() {
         <span>Belapur 06:00–22:00 · Pendhar 06:00–21:45 · 10–15 min</span>
       </div>
       <p>
-        Line 3 assumes weekday peaks of 08:00–11:00 and 17:00–20:00. Navi Mumbai
-        uses 15-minute Sunday intervals. Actual departures, short runs and
-        holiday service can differ.
+        FairStop assumes peak service on Line 3 from 08:00 to 11:00 and 17:00 to
+        20:00 on weekdays, and a train every 15 minutes in Navi Mumbai on
+        Sundays. Some trains turn back early. Check the operator’s timetable
+        before travelling, especially on holidays.
       </p>
       <h3>Community data</h3>
       <p>
@@ -586,20 +618,18 @@ export function Guide() {
         <a href="https://github.com/croyla/mumbai-gtfs">
           BLRTransit · Aayush Rai
         </a>{" "}
-        (MIT-0) · BEST, KDMT, TMT, NMMT and VVMT. 314 listed routes lack trips.
-        Bus times are estimates.
+        (MIT-0) · BEST, KDMT, TMT, NMMT and VVMT. The feed lists 314 routes
+        without scheduled trips. Bus times are estimates.
       </p>
       <p>
         <a href="https://github.com/reclaimchennai/India_GTFS/tree/main/maharashtra">
           India Metro / reclaim.city
         </a>{" "}
-        · MMOPL, MMMOCL, MMRCL and CIDCO. <a href={schedule}>Metro timings</a>{" "}
-        use estimated headways outside Line 1. Check operator schedules before
-        travel.
+        · MMOPL, MMMOCL, MMRCL and CIDCO. Except on Line 1, FairStop estimates
+        departures from the published <a href={schedule}>metro frequencies</a>.
       </p>
       <p>
-        Select a rent label to see the source, date and confidence for that
-        figure. Map from OpenFreeMap, OpenMapTiles and{" "}
+        Map from OpenFreeMap, OpenMapTiles and{" "}
         <a href="https://www.openstreetmap.org/copyright">
           © OpenStreetMap contributors
         </a>
