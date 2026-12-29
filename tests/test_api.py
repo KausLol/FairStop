@@ -2,6 +2,7 @@ from time import perf_counter
 
 from fastapi.testclient import TestClient
 
+from backend import api
 from backend.api import Query, app, label, rank_rows
 
 pins = [(72.869, 19.060), (72.827, 18.995), (72.866, 19.112)]
@@ -26,6 +27,16 @@ def example(n=3):
         "bhk": 2,
         "budget": 70000,
     }
+
+
+def test_commute_only_checkout(tmp_path, monkeypatch):
+    template = api.DATA / "rents.example.csv"
+    assert len(template.read_text().splitlines()) == 1
+    (tmp_path / template.name).write_bytes(template.read_bytes())
+    monkeypatch.setattr(api, "DATA", tmp_path)
+    [area] = api.load_rents({"rail:ADH": ("Andheri", 72.85, 19.12)})
+    assert area["rents"] == {}
+    assert label(area["rents"].get(2), 70000) == "No rent data"
 
 
 def test_boundaries_and_ranks():

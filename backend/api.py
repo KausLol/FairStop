@@ -52,7 +52,10 @@ class Query(BaseModel):
 
 def load_rents(stations):
     rows = defaultdict(dict)
-    with (DATA / "rents.csv").open(encoding="utf-8-sig", newline="") as f:
+    rent_file = DATA / "rents.csv"
+    if not rent_file.exists():
+        rent_file = DATA / "rents.example.csv"
+    with rent_file.open(encoding="utf-8-sig", newline="") as f:
         for r in csv.DictReader(f):
             sid, locality, bhk = r["station_id"], r["locality"], int(r["bhk"])
             assert sid in stations and bhk not in rows[sid, locality]
