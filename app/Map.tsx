@@ -410,6 +410,8 @@ export default function CityMap(p: MapProps) {
         pitchWithRotate: false,
         touchPitch: false,
         attributionControl: false,
+        // Our observer below handles each step of the phone sheet animation.
+        trackResize: false,
       });
     } catch (error) {
       console.warn(
@@ -476,8 +478,9 @@ export default function CityMap(p: MapProps) {
       }
     });
     const ro = new ResizeObserver(() => {
-      m.resize();
-      render();
+      // Resizing clears the WebGL buffer. Repaint before the browser presents
+      // this frame, including while the sheet snaps into place after release.
+      m.resize().redraw();
     });
     ro.observe(div.current);
     render();
