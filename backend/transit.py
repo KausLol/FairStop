@@ -16,7 +16,7 @@ from .raptor import Network, Trip, fifo_patterns
 DATA = Path(__file__).resolve().parents[1] / "data"
 DAY = 86400
 
-# The pinned suburban feed encodes the train number in trip_id but has no
+# The pinned local train feed encodes the train number in trip_id but has no
 # reservation field. Sources and the Sunday service distinction are in README.
 LADIES_SPECIAL = {
     "WR_WESTERN": {"90172", "90200", "90274", "90282", "90342", "90350",

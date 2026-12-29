@@ -13,7 +13,11 @@
 body {
   margin: 0;
   color: var(--dark);
-  font-family: var(--font-sans), system-ui, -apple-system, sans-serif;
+  font-family:
+    "Google Sans Variable",
+    system-ui,
+    -apple-system,
+    sans-serif;
   font-size: 14px;
   -webkit-font-smoothing: antialiased;
 }
@@ -38,6 +42,7 @@ button:disabled {
   cursor: wait;
 }
 button:focus-visible,
+nav a:focus-visible,
 summary:focus-visible,
 input:focus-visible,
 textarea:focus-visible {
@@ -89,7 +94,7 @@ main {
   overflow: hidden;
 }
 nav,
-nav button,
+nav :is(button, a),
 .sectionTitle,
 .link,
 .personTop,
@@ -120,7 +125,7 @@ nav {
   gap: 10px;
   z-index: 5;
 }
-nav button {
+nav :is(button, a) {
   height: 44px;
   gap: 8px;
   padding: 0 17px;
@@ -132,10 +137,16 @@ nav button {
     0 6px 16px #18285008;
   font-weight: 500;
 }
-nav button:hover {
+nav .github {
+  aspect-ratio: 1;
+  padding: 0;
+  justify-content: center;
+  color: var(--dark);
+}
+nav :is(button, a):hover {
   background: var(--wash);
 }
-nav button:hover,
+nav :is(button, a):hover,
 .back:hover,
 .assumptions:hover {
   color: var(--accent);
@@ -378,7 +389,7 @@ aside {
   font-size: 12px;
   border: 1px solid var(--edge);
   border-radius: 8px;
-  text-transform: capitalize;
+  white-space: nowrap;
 }
 .modes button.enabled,
 .sizes button.selected {
@@ -475,12 +486,43 @@ aside {
 .placing .maplibregl-canvas {
   cursor: crosshair !important;
 }
-.maplibregl-ctrl-attrib {
-  font-size: 10px;
+.mapCredits {
+  position: absolute;
+  bottom: 24px;
+  right: 24px;
+  z-index: 4;
 }
-.maplibregl-ctrl-attrib a {
-  color: inherit;
-  text-decoration: none;
+.mapCredits summary,
+.mapCredits div {
+  background: white;
+  border: 1px solid #1a235311;
+  box-shadow: 0 2px 7px #1d25501a;
+}
+.mapCredits summary {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  list-style: none;
+  border-radius: 50%;
+}
+.mapCredits summary::-webkit-details-marker {
+  display: none;
+}
+.mapCredits[open] summary,
+.mapCredits summary:hover {
+  color: var(--accent);
+}
+.mapCredits div {
+  position: absolute;
+  bottom: 40px;
+  right: 0;
+  width: max-content;
+  max-width: calc(100vw - 105px);
+  padding: 8px 12px;
+  border-radius: 12px;
+  font-size: 12px;
+  line-height: 1.7;
 }
 .overlays {
   position: absolute;
@@ -629,9 +671,11 @@ aside {
   gap: 8px;
 }
 .legend span i {
-  width: 18px;
-  border-top: 3px solid;
-  border-radius: 2px;
+  display: block;
+  width: 10px;
+  height: 10px;
+  flex: none;
+  border-radius: 50%;
 }
 .legend .lines {
   display: flex;
@@ -641,11 +685,8 @@ aside {
 .legend .lines span {
   gap: 4px;
 }
-.legend .lines i {
-  width: 12px;
-}
 .legend {
-  max-width: calc(100% - 48px);
+  max-width: calc(100% - 92px);
   flex-wrap: wrap;
   row-gap: 6px;
 }
@@ -664,15 +705,15 @@ aside {
   margin: 8px 0;
   font-size: 10px;
 }
-.swatches span {
+.legend .swatches span {
   flex-direction: column;
-  gap: 2px;
+  min-width: 44px;
+  gap: 4px;
 }
-.swatches span i {
-  border: none;
-  border-radius: 3px;
-  width: 44px;
-  height: 9px;
+.legend .swatches i {
+  width: 14px;
+  height: 14px;
+  box-shadow: inset 0 0 0 1px #171a4614;
 }
 .instruction {
   background: var(--dark);
@@ -830,6 +871,11 @@ aside {
   bottom: auto;
   left: 20px;
 }
+.maperror button {
+  margin-left: 10px;
+  font-weight: 600;
+  text-decoration: underline;
+}
 .back {
   gap: 8px;
   color: var(--accent);
@@ -976,8 +1022,11 @@ summary {
 .normalLocal small {
   font-size: 12px;
 }
-.legend span i.dashed {
-  border-top-style: dashed;
+.legend .routeKey i + i {
+  margin-left: -6px;
+}
+.legend .walkDot {
+  border: 2px solid;
 }
 .toggle.routeToggle button {
   padding: 0 11px;
@@ -1010,9 +1059,6 @@ summary {
   }
 }
 @media (max-width: 370px) {
-  nav button svg {
-    display: none;
-  }
   .toggle.routeToggle {
     gap: 0;
   }
@@ -1085,13 +1131,13 @@ summary {
     padding-block: 11px;
   }
 }
-@media (max-width: 910px) {
+@media (max-width: 1010px) {
   nav {
     gap: 6px;
     top: 12px;
     right: 10px;
   }
-  nav button {
+  nav :is(button, a) {
     height: 36px;
     padding: 0 11px;
     font-size: 13px;
@@ -1184,12 +1230,27 @@ summary {
     bottom: 175px;
     right: 12px;
   }
-  .map:not(.placing) .maplibregl-ctrl-bottom-right {
-    bottom: -7px;
-    right: 75px;
+  .mapCredits {
+    bottom: 10px;
+    right: 12px;
   }
-  .mapOnly .map .maplibregl-ctrl-bottom-right {
-    right: 0;
+  main:not(.mapOnly) .mapCredits {
+    right: 92px;
+    bottom: 12px;
+  }
+  main:not(.mapOnly) .mapCredits div {
+    right: -80px;
+    max-width: calc(100vw - 24px);
+  }
+  main:not(.mapOnly) .maperror {
+    top: 50px;
+    left: 10px;
+    right: 10px;
+    max-width: none;
+    max-height: calc(100% - 100px);
+    overflow: auto;
+    padding: 6px 10px;
+    font-size: 12px;
   }
   .dialog {
     padding: 21px;
@@ -1210,7 +1271,7 @@ summary {
   }
 }
 
-@media (max-width: 440px), (min-width: 761px) and (max-width: 830px) {
+@media (max-width: 475px), (min-width: 761px) and (max-width: 895px) {
   .toggle button svg {
     display: none;
   }
@@ -1227,16 +1288,30 @@ summary {
   .legend .lines {
     gap: 7px;
   }
-  .legend .lines i {
-    width: 9px;
-  }
   .mapOnly .legend {
     font-size: 11px;
   }
 }
-@media (max-width: 355px) {
+@media (max-width: 420px), (min-width: 761px) and (max-width: 810px) {
   nav button svg {
     display: none;
+  }
+  nav button {
+    padding: 0 8px;
+  }
+}
+@media (max-width: 364px) {
+  nav button span {
+    display: none;
+  }
+  nav button svg {
+    display: block;
+    width: 17px;
+  }
+  nav button {
+    width: 36px;
+    justify-content: center;
+    padding: 0;
   }
   .toggle button {
     padding: 0 7px;

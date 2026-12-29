@@ -140,8 +140,9 @@ export const defaults: Query = {
 export const money = (n: number) => "₹" + n.toLocaleString("en-IN");
 export const minutes = (s: number) => Math.ceil(s / 60) + " min";
 export const price = (a: Area, q: Query) => a.rents[q.bhk]?.typical;
+export const localTrain = "Local train";
 export const unit = (a: Area) =>
-  a.station.startsWith("rail:") ? "Suburban rail" : "Metro";
+  a.station.startsWith("rail:") ? localTrain : "Metro";
 export const names = ["Longest commute", "Weekly group total", "Typical rent"];
 export const schedule =
   "https://www.mumbaimetrotimes.com/mumbai-metro-timings/";

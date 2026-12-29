@@ -22,6 +22,8 @@ import {
   price,
   money,
   letters,
+  localTrain,
+  pinColors,
 } from "./model";
 
 const rail = "#495a76";
@@ -40,74 +42,87 @@ const main =
   "TNA BA ADH DR GC VSH BVI CSMT CCG CLA CMBR BSR GMN PNVL NEU KYN MIRA MDD VK MLND DI BEPR MMCT VR AIRL BND STC".split(
     " ",
   );
-function style(c: Catalog): StyleSpecification {
+function baseLayers(source: "local" | "detail"): LayerSpecification[] {
+  function baseLayer(name: string) {
+    return {
+      id: source + name,
+      source,
+      "source-layer": name,
+      ...(source === "detail" ? { minzoom: 12 } : {}),
+    };
+  }
+  return [
+    {
+      ...baseLayer("landcover"),
+      type: "fill",
+      filter: ["in", "class", "wood", "grass", "farmland"],
+      paint: { "fill-color": "#d9e8d4" },
+    },
+    {
+      ...baseLayer("park"),
+      type: "fill",
+      paint: { "fill-color": "#dbead6", "fill-opacity": 0.8 },
+    },
+    {
+      ...baseLayer("water"),
+      type: "fill",
+      paint: { "fill-color": "#b8dce6", "fill-antialias": false },
+    },
+    {
+      ...baseLayer("waterway"),
+      type: "line",
+      paint: { "line-color": "#b8dce6", "line-width": 1 },
+    },
+    {
+      ...baseLayer("building"),
+      type: "fill",
+      minzoom: 14,
+      paint: { "fill-color": "#e3e3dc" },
+    },
+    {
+      ...baseLayer("transportation"),
+      type: "line",
+      filter: ["!in", "class", "rail", "transit", "ferry", "aerialway"],
+      paint: {
+        "line-color": "#fff",
+        "line-width": ["interpolate", ["linear"], ["zoom"], 10, 1, 15, 5],
+      },
+    },
+    {
+      ...baseLayer("transportation"),
+      id: source + "road",
+      type: "line",
+      filter: ["in", "class", "primary", "trunk", "motorway", "secondary"],
+      paint: {
+        "line-color": "#e0d9c5",
+        "line-width": ["interpolate", ["linear"], ["zoom"], 10, 0.9, 15, 3],
+      },
+    },
+  ];
+}
+
+function stations(c: Catalog): GeoJSON.FeatureCollection<GeoJSON.Point> {
+  return {
+    type: "FeatureCollection",
+    features: c.areas.map((a) => ({
+      type: "Feature",
+      properties: {},
+      geometry: { type: "Point", coordinates: [a.lon, a.lat] },
+    })),
+  };
+}
+
+function style(): StyleSpecification {
+  const base = location.origin;
   const layers: LayerSpecification[] = [
     {
       id: "ground",
       type: "background",
       paint: { "background-color": "#f4f3ed" },
     },
+    ...baseLayers("local"),
   ];
-  const base = location.origin;
-  for (const source of ["local", "detail"]) {
-    function baseLayer(name: string) {
-      return {
-        id: source + name,
-        source,
-        "source-layer": name,
-        ...(source === "detail" ? { minzoom: 12 } : {}),
-      };
-    }
-    layers.push(
-      {
-        ...baseLayer("landcover"),
-        type: "fill",
-        filter: ["in", "class", "wood", "grass", "farmland"],
-        paint: { "fill-color": "#d9e8d4" },
-      },
-      {
-        ...baseLayer("park"),
-        type: "fill",
-        paint: { "fill-color": "#dbead6", "fill-opacity": 0.8 },
-      },
-      {
-        ...baseLayer("water"),
-        type: "fill",
-        paint: { "fill-color": "#b8dce6", "fill-antialias": false },
-      },
-      {
-        ...baseLayer("waterway"),
-        type: "line",
-        paint: { "line-color": "#b8dce6", "line-width": 1 },
-      },
-      {
-        ...baseLayer("building"),
-        type: "fill",
-        minzoom: 14,
-        paint: { "fill-color": "#e3e3dc" },
-      },
-      {
-        ...baseLayer("transportation"),
-        type: "line",
-        filter: ["!in", "class", "rail", "transit", "ferry", "aerialway"],
-        paint: {
-          "line-color": "#fff",
-          "line-width": ["interpolate", ["linear"], ["zoom"], 10, 1, 15, 5],
-        },
-      },
-      {
-        ...baseLayer("transportation"),
-        id: source + "road",
-        type: "line",
-        filter: ["in", "class", "primary", "trunk", "motorway", "secondary"],
-        paint: {
-          "line-color": "#e0d9c5",
-          "line-width": ["interpolate", ["linear"], ["zoom"], 10, 0.9, 15, 3],
-        },
-      },
-    );
-  }
-  for (const [id, , color] of [["rail", "Rail", rail], ...metroLines]) {
+  for (const [id, , color] of [["rail", localTrain, rail], ...metroLines]) {
     layers.push({
       id: "line-" + id,
       type: "line",
@@ -155,10 +170,7 @@ function style(c: Catalog): StyleSpecification {
         minzoom: 9,
         maxzoom: 11,
         bounds: [72.5, 18.65, 73.55, 20.1],
-        attribution:
-          '<a href="https://openfreemap.org" target="_blank">OpenFreeMap</a> · <a href="https://openmaptiles.org" target="_blank">OpenMapTiles</a> · <a href="https://openstreetmap.org/copyright" target="_blank">© OpenStreetMap</a>',
       },
-      detail: { type: "vector", url: "https://tiles.openfreemap.org/planet" },
       routes: {
         type: "geojson",
         data: base + "/network.json",
@@ -166,21 +178,14 @@ function style(c: Catalog): StyleSpecification {
       },
       stations: {
         type: "geojson",
-        data: {
-          type: "FeatureCollection",
-          features: c.areas.map((a) => ({
-            type: "Feature" as const,
-            properties: {},
-            geometry: { type: "Point" as const, coordinates: [a.lon, a.lat] },
-          })),
-        },
+        data: { type: "FeatureCollection", features: [] },
       },
     },
     layers: [...layers, ...journeyLayers],
   };
 }
 
-type Props = {
+export type MapProps = {
   c: Catalog;
   q: Query;
   data: ResponseData | null;
@@ -195,7 +200,12 @@ type Props = {
   rent: boolean;
   layer: (v: boolean) => void;
 };
-export default function CityMap(p: Props) {
+export default function CityMap(
+  p: MapProps & {
+    onReady: (ready: boolean) => void;
+    onError: (message: string) => void;
+  },
+) {
   const div = useRef<HTMLDivElement>(null),
     map = useRef<maplibregl.Map | null>(null);
   const latest = useRef(p);
@@ -203,8 +213,7 @@ export default function CityMap(p: Props) {
     null,
   );
   latest.current = p;
-  const [, draw] = useState(0),
-    [error, setError] = useState(false);
+  const [, draw] = useState(0);
   const { q, c, active, data, routeIndex } = p;
   const stale = data?.results
     .find((r) => r.id === p.selected)
@@ -218,6 +227,10 @@ export default function CityMap(p: Props) {
     return result && area ? trace(area, result, q, routeIndex) : null;
   }, [p.selected, routeIndex, c, data, q, stale]);
   const rent = p.rent && !route;
+  const routeColors =
+    routeIndex === null
+      ? pinColors.slice(0, q.people.length)
+      : [pinColors[routeIndex]];
   function reset(m: maplibregl.Map, duration = 400) {
     const phone = m.getContainer().clientHeight < 420;
     m.fitBounds(
@@ -237,9 +250,15 @@ export default function CityMap(p: Props) {
     if (!div.current) return;
     let m: maplibregl.Map;
     try {
+      // Serve the matching worker from this origin, including in browsers
+      // that restrict worker scripts created from blob URLs.
+      maplibregl.setWorkerUrl(
+        new URL("maplibre-gl/dist/maplibre-gl-csp-worker.js", import.meta.url)
+          .href,
+      );
       m = new maplibregl.Map({
         container: div.current,
-        style: style(c),
+        style: style(),
         center: [72.93, 19.08],
         zoom: 10,
         minZoom: 9,
@@ -251,10 +270,13 @@ export default function CityMap(p: Props) {
         dragRotate: false,
         pitchWithRotate: false,
         touchPitch: false,
-        attributionControl: { compact: true },
+        attributionControl: false,
       });
-    } catch {
-      setError(true);
+    } catch (error) {
+      console.error("MapLibre startup failed", error);
+      latest.current.onError(
+        "Map initialization failed. Check that WebGL is enabled.",
+      );
       return;
     }
     map.current = m;
@@ -262,9 +284,26 @@ export default function CityMap(p: Props) {
     reset(m, 0);
     m.touchZoomRotate.disableRotation();
     m.on("move", render);
-    m.on("load", render);
+    // MapLibre fetches TileJSON even for hidden layers. Keep the initial
+    // view local and add online detail only after the overview is usable.
+    const detail = () => {
+      if (m.getZoom() < 12 || m.getSource("detail")) return;
+      m.addSource("detail", {
+        type: "vector",
+        url: "https://tiles.openfreemap.org/planet",
+      });
+      for (const layer of baseLayers("detail")) m.addLayer(layer, "line-rail");
+      m.off("zoomend", detail);
+    };
+    m.once("load", () => {
+      latest.current.onReady(true);
+      render();
+      m.on("zoomend", detail);
+      detail();
+    });
     m.on("click", (e) => {
       const props = latest.current;
+      const { c } = props;
       if (props.active !== null) {
         const { lng, lat } = e.lngLat;
         const closest = c.areas.find(
@@ -293,6 +332,18 @@ export default function CityMap(p: Props) {
       ro.disconnect();
       m.remove();
       map.current = null;
+    };
+  }, []);
+  useEffect(() => {
+    const m = map.current;
+    if (!m) return;
+    const update = () => {
+      m.getSource<maplibregl.GeoJSONSource>("stations")?.setData(stations(c));
+    };
+    if (m.getSource("stations")) update();
+    else m.once("style.load", update);
+    return () => {
+      m.off("style.load", update);
     };
   }, [c]);
   const pins = q.people.map((a) => a.lon + "," + a.lat).join("|");
@@ -335,7 +386,7 @@ export default function CityMap(p: Props) {
       m.setPaintProperty("stops", "circle-stroke-opacity", route ? 0.25 : 1);
     };
     if (m.isStyleLoaded() || m.getSource("journey")) update();
-    else m.once("load", update);
+    else m.once("style.load", update);
     const resize = () => {
       if (route) fitJourney(m, route, 0);
     };
@@ -349,7 +400,7 @@ export default function CityMap(p: Props) {
     }
     m.on("resize", resize);
     return () => {
-      m.off("load", update);
+      m.off("style.load", update);
       m.off("resize", resize);
     };
   }, [route, c]);
@@ -365,7 +416,7 @@ export default function CityMap(p: Props) {
       z = m.getZoom();
     const boxes: number[][] = [
       [125, 46, 124, 29],
-      [w - 127, 43, 125, 30],
+      [w - 165, 43, 165, 30],
       [w - 44, 151, 28, 72],
     ];
     function reserve(
@@ -550,19 +601,11 @@ export default function CityMap(p: Props) {
     }
   }
   return (
-    <section
-      className={"map " + (active !== null ? "placing" : "")}
-      aria-label="Mumbai map"
-    >
+    <>
       <div ref={div} className="absolute inset-0" />
       {stale && (
         <div className="instruction" role="alert">
           Route data missing. Run the search again.
-        </div>
-      )}
-      {error && (
-        <div className="maperror">
-          Map unavailable. Enable WebGL, or use the destination search and list.
         </div>
       )}
       {m && (
@@ -684,13 +727,17 @@ export default function CityMap(p: Props) {
         <div className="legend">
           {route ? (
             <>
-              <span>
-                <i />
-                Ride
+              <span className="routeKey">
+                {routeColors.map((color) => (
+                  <i key={color} style={{ background: color }} />
+                ))}
+                Ride (solid)
               </span>
-              <span>
-                <i className="dashed" />
-                Walk
+              <span className="routeKey">
+                {routeColors.map((color) => (
+                  <i key={color} className="walkDot" style={{ color }} />
+                ))}
+                Walk (dotted)
               </span>
               <small>
                 {route.bus ? "Bus paths follow stops. " : ""}Walks are
@@ -715,8 +762,8 @@ export default function CityMap(p: Props) {
           ) : (
             <>
               <span>
-                <i style={{ borderColor: rail }} />
-                Suburban rail
+                <i style={{ background: rail }} />
+                {localTrain}
               </span>
               <div className="lines">
                 Metro
@@ -727,7 +774,7 @@ export default function CityMap(p: Props) {
                       id === "nm1" ? "Navi Mumbai Line 1" : "Metro line " + name
                     }
                   >
-                    <i style={{ borderColor: color }} />
+                    <i style={{ background: color }} />
                     {name}
                   </span>
                 ))}
@@ -741,6 +788,6 @@ export default function CityMap(p: Props) {
           )}
         </div>
       )}
-    </section>
+    </>
   );
 }

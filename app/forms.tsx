@@ -22,6 +22,7 @@ import {
   presets,
   person,
   letters,
+  localTrain,
   names,
   money,
   schedule,
@@ -157,6 +158,7 @@ export function Planner({
   settings,
   go,
   busy,
+  retry,
 }: {
   c: Catalog;
   q: Query;
@@ -166,6 +168,7 @@ export function Planner({
   settings: () => void;
   go: () => void;
   busy: boolean;
+  retry?: () => void;
 }) {
   const [editing, edit] = useState(-1),
     [search, find] = useState(-1),
@@ -313,7 +316,7 @@ export function Planner({
                         }
                       >
                         <Icon size={15} />
-                        {j === 3 ? "Walk only" : v}
+                        {[localTrain, "Metro", "Bus", "Walk only"][j]}
                       </button>
                     );
                   })}
@@ -376,7 +379,7 @@ export function Planner({
           />
           <small>/ month</small>
         </div>
-        <button className="assumptions" onClick={settings}>
+        <button className="assumptions" disabled={!c.today} onClick={settings}>
           <SlidersHorizontal size={16} />
           Trip settings
           <span className="ml-auto">
@@ -386,10 +389,29 @@ export function Planner({
         </button>
       </div>
       <div className="bottom">
-        <button className="primary" disabled={busy} onClick={go}>
-          {busy ? "Checking commutes…" : "Find areas"}{" "}
-          {busy ? <i className="spinner" /> : <ArrowRight size={20} />}
-        </button>
+        {retry ? (
+          <>
+            <p className="mb-2" role="alert">
+              Timetable unavailable. Check that the Python API is running.
+            </p>
+            <button className="primary" onClick={retry}>
+              Retry timetable
+            </button>
+          </>
+        ) : (
+          <button className="primary" disabled={busy || !c.today} onClick={go}>
+            {busy
+              ? "Checking commutes…"
+              : !c.today
+                ? "Loading timetable…"
+                : "Find areas"}
+            {busy || !c.today ? (
+              <i className="spinner" />
+            ) : (
+              <ArrowRight size={20} />
+            )}
+          </button>
+        )}
       </div>
     </>
   );

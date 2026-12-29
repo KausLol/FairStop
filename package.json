@@ -10,6 +10,7 @@
     "check": "tsc --noEmit"
   },
   "dependencies": {
+    "@fontsource-variable/google-sans": "^6.0.1",
     "lucide-react": "^0.562.0",
     "maplibre-gl": "^5.10.0",
     "next": "^16.0.0",

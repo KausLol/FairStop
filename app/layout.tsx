@@ -1,13 +1,6 @@
-import { Google_Sans } from "next/font/google";
+import "@fontsource-variable/google-sans";
 import "maplibre-gl/dist/maplibre-gl.css";
 import "./style.css";
-
-const googleSans = Google_Sans({
-  subsets: ["latin", "symbols"],
-  display: "swap",
-  adjustFontFallback: false,
-  variable: "--font-sans",
-});
 
 export const metadata = {
   title: "FairStop - Mumbai",
@@ -15,7 +8,7 @@ export const metadata = {
 };
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en-IN" className={googleSans.variable}>
+    <html lang="en-IN">
       <body>{children}</body>
     </html>
   );

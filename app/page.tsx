@@ -1,9 +1,9 @@
 "use client";
-import dynamic from "next/dynamic";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Link2,
   HelpCircle,
+  Github,
   X,
   Check,
   Copy,
@@ -21,10 +21,20 @@ import {
 } from "./model";
 import { Planner, Settings, Guide } from "./forms";
 import { Results, Detail } from "./results";
-const CityMap = dynamic(() => import("./Map"), { ssr: false });
+import MapPanel from "./MapPanel";
+
+const emptyCatalog: Catalog = {
+  areas: [],
+  stops: {},
+  today: "",
+  start: "",
+  end: "",
+};
 
 export default function Page() {
-  const [c, setC] = useState<Catalog>(),
+  const [c, setC] = useState<Catalog>(emptyCatalog),
+    [catalogFailed, setCatalogFailed] = useState(false),
+    [attempt, setAttempt] = useState(0),
     [q, setQ] = useState<Query>(defaults),
     [data, setData] = useState<ResponseData | null>(null);
   const [selected, sel] = useState(""),
@@ -41,27 +51,34 @@ export default function Page() {
   const areas = useMemo(() => new Map(c?.areas.map((a) => [a.id, a])), [c]);
   const request = useRef(0);
   useEffect(() => {
-    fetch("/api/catalog")
+    const controller = new AbortController();
+    let disposed = false;
+    const timeout = setTimeout(() => controller.abort(), 15000);
+    fetch("/api/catalog", { signal: controller.signal, cache: "no-store" })
       .then((r) => {
-        if (!r.ok) throw Error();
+        if (!r.ok) throw Error("Timetable unavailable");
         return r.json();
       })
       .then((catalog: Catalog) => {
-        let next = { ...defaults, day: catalog.today };
-        try {
-          next = readShared() || next;
-        } catch {
-          warn("This shared link is invalid. Showing the example instead.");
-        }
-        setQ(next);
+        if (disposed) return;
+        if (!catalog?.today || !catalog.stops || !Array.isArray(catalog.areas))
+          throw Error("Invalid timetable");
+        // Preserve edits made while the API starts, including shared plans.
+        setQ((current) =>
+          current.day ? current : { ...current, day: catalog.today },
+        );
         setC(catalog);
       })
-      .catch(() =>
-        warn(
-          "Unable to load the timetable. Check that the API is running and reload.",
-        ),
-      );
-  }, []);
+      .catch(() => {
+        if (!disposed) setCatalogFailed(true);
+      })
+      .finally(() => clearTimeout(timeout));
+    return () => {
+      disposed = true;
+      clearTimeout(timeout);
+      controller.abort();
+    };
+  }, [attempt]);
   useEffect(() => {
     const restore = () => {
       try {
@@ -80,6 +97,7 @@ export default function Page() {
         warn("Invalid plan link. Keeping the current destinations.");
       }
     };
+    restore();
     window.addEventListener("hashchange", restore);
     return () => window.removeEventListener("hashchange", restore);
   }, []);
@@ -202,64 +220,70 @@ export default function Page() {
           </button>
           <button
             className="share"
+            aria-label="Share"
             onClick={() => {
               show("share");
               copy(false);
             }}
-            disabled={!c}
+            disabled={!c.today}
           >
             <Link2 size={17} />
-            Share
+            <span>Share</span>
           </button>
+          <a
+            className="github"
+            href="https://github.com/KausLol/FairStop"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="FairStop on GitHub (opens in a new tab)"
+            title="FairStop on GitHub"
+          >
+            <Github size={20} aria-hidden="true" />
+          </a>
         </nav>
         <aside>
-          {c ? (
-            a ? (
-              <Detail
-                key={selected}
-                routeIndex={routeIndex}
-                area={a}
-                r={data?.results.find((r) => r.id === selected)}
-                q={q}
-                back={() => sel("")}
-              />
-            ) : data ? (
-              <Results
-                data={data}
-                q={q}
-                areas={areas}
-                select={(id) => select(id, true)}
-                edit={() => {
-                  setData(null);
-                  sel("");
-                  zoom(null);
-                }}
-                settings={settings}
-                rerank={(d) => search({ ...q, ...d })}
-              />
-            ) : (
-              <Planner
-                c={c}
-                q={q}
-                update={update}
-                active={active}
-                pick={pick}
-                settings={settings}
-                busy={busy}
-                go={() => search(q)}
-              />
-            )
+          {a ? (
+            <Detail
+              key={selected}
+              routeIndex={routeIndex}
+              area={a}
+              r={data?.results.find((r) => r.id === selected)}
+              q={q}
+              back={() => sel("")}
+            />
+          ) : data ? (
+            <Results
+              data={data}
+              q={q}
+              areas={areas}
+              select={(id) => select(id, true)}
+              edit={() => {
+                setData(null);
+                sel("");
+                zoom(null);
+              }}
+              settings={settings}
+              rerank={(d) => search({ ...q, ...d })}
+            />
           ) : (
-            <div className="loading">
-              {error ? (
-                <button onClick={() => location.reload()}>Retry loading</button>
-              ) : (
-                <>
-                  <i className="spinner" />
-                  Loading Mumbai…
-                </>
-              )}
-            </div>
+            <Planner
+              c={c}
+              q={q}
+              update={update}
+              active={active}
+              pick={pick}
+              settings={settings}
+              busy={busy}
+              retry={
+                catalogFailed
+                  ? () => {
+                      setCatalogFailed(false);
+                      setAttempt((n) => n + 1);
+                    }
+                  : undefined
+              }
+              go={() => search(q)}
+            />
           )}
           {busy && data && (
             <div className="loading cover">
@@ -268,24 +292,22 @@ export default function Page() {
             </div>
           )}
         </aside>
-        {c && (
-          <CityMap
-            c={c}
-            q={q}
-            active={active}
-            data={data}
-            rent={rent}
-            layer={layer}
-            onPin={pin}
-            pick={pick}
-            focus={focus}
-            selected={selected}
-            routeIndex={routeIndex}
-            showRoute={setRouteIndex}
-            select={(id) => select(id)}
-          />
-        )}
-        {c && active === null && (
+        <MapPanel
+          c={c}
+          q={q}
+          active={active}
+          data={data}
+          rent={rent}
+          layer={layer}
+          onPin={pin}
+          pick={pick}
+          focus={focus}
+          selected={selected}
+          routeIndex={routeIndex}
+          showRoute={setRouteIndex}
+          select={(id) => select(id)}
+        />
+        {active === null && (
           <button className="mobileMap" onClick={() => full(!mapOnly)}>
             {mapOnly ? (
               <>

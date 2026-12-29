@@ -6,23 +6,26 @@
 [![Next.js](https://ziadoua.github.io/m3-Markdown-Badges/badges/NextJS/nextjs2.svg)](https://nextjs.org/)
 [![MIT License](https://ziadoua.github.io/m3-Markdown-Badges/badges/LicenceMIT/licencemit2.svg)](LICENSE)
 
-One of you works in BKC and the other in Lower Parel. You’re looking for a flat together. Which stations would give you both a reasonable commute?
+**[Launch FairStop](https://fair-stop.vercel.app)** · [Run locally](#run-locally)
 
-That’s the question FairStop tries to answer. Drop a pin for each office or college, tell it when everyone needs to arrive, and see which parts of Mumbai work for the whole group.
+**Find a Mumbai neighbourhood that works for everyone’s commute.**<br>
+FairStop ranks areas near local train and metro stations by travel time and checks published rents for your chosen flat size against your shared budget.
 
-## What you can do
+![A Screenshot of FairStop results](demo.png)
 
-- Plan for two to four people. Each person can set their office days, travel modes, maximum journey time and number of changes.
-- Compare everyone’s routes on one map, or pick a letter to follow one person’s trip. You can see the walks, changes, bus numbers and train times, including non-AC alternatives where available.
-- Rank stations by the longest commute, total time spent travelling each week, rent or a mix of all three.
-- Set a budget for a 1, 2 or 3 BHK and check the rent map where you have local data. A missing price never counts as a bargain.
-- Send someone a link to the same plan. **Anyone with the link can see the names, exact pins and budget.**
+## Features
 
-## Try it locally
+- Set arrival times, office days, travel modes and commute limits for two to four people.
+- Compare routes on one map or follow one person’s journey, including walks, transfers, bus numbers and non-AC alternatives to AC local trains.
+- Rank areas by the longest individual commute, weekly group travel time, typical rent or a weighted combination of all three.
+- Explore monthly rents for 1, 2 or 3 BHK flats. Check each figure’s range, source, date and confidence.
+- Share a plan by link. **Anyone with the link can see the names, destination pins and budget.**
 
-These instructions use PowerShell on Windows. You’ll need Python 3.12, [uv](https://docs.astral.sh/uv/), Node.js 24, npm and a browser with WebGL. Run the commands from the project root.
+## Run Locally
 
-### 1. Get the timetables
+Use PowerShell on Windows with Python 3.12, [uv](https://docs.astral.sh/uv/), Node.js 24, npm and a WebGL-capable browser. Run the following commands from the project root.
+
+### 1. Download the timetables
 
 All three timetables cover **20 December 2026 to 31 May 2027**. The links below point to the versions used for testing.
 
@@ -58,33 +61,43 @@ Run the API in one terminal and the web app in another.
 npm.cmd run dev -- --webpack -H 127.0.0.1 -p 3000
 ```
 
-Open [FairStop](http://127.0.0.1:3000) and click **Find areas** to try the BKC and Lower Parel example. If today falls outside the timetable dates, choose **29 December 2026** under **Trip settings** first.
+Open [FairStop](http://127.0.0.1:3000) and select **Find areas** to compare the example destinations in BKC and Lower Parel. If the current date falls outside the timetable range, select **29 December 2026** in **Trip settings**.
 
-### Adding rent figures
+## How FairStop checks rent
 
-You can compare commutes without adding any rents. To include prices, copy [the CSV template](data/rents.example.csv) to `data/rents.csv` if you don’t already have one. Add figures you have permission to use and restart the API. Git ignores this file. The [rent guide](data/coverage.md) explains the columns, sources and gaps in coverage.
+FairStop looks up the typical monthly asking rent for the selected BHK size and locality. East and West are separate where the source reports them separately.
 
-## How the rankings work
-
-Suppose you need to arrive by 9:30. FairStop works backwards from your destination for 9:00, 9:15 and 9:30. A station has to work at least twice for each person. The middle journey time counts towards the ranking, with a missed connection or a journey over your limit counted as a failed attempt.
-
-| Ranking | What comes first |
+| Budget label | Typical monthly rent |
 | --- | --- |
-| Fairest | Minimise the longest commute. A tie goes to the lower weekly total. |
-| Fastest | The fewest hours spent commuting across the group each week. A tie goes to the shorter worst commute. |
-| Cheapest | The lowest typical monthly rent for your chosen flat size. |
-| Balanced | By default, 40% longest commute, 30% weekly total and 30% rent. You can change the weights. |
+| Within | At or below budget |
+| Stretch | Up to 15% above budget |
+| Over | More than 15% above budget, hidden by default |
 
-Weekly totals count the journey **to** work or college and take each person’s office days into account. Balanced scales each figure against the other eligible areas with rent data. A place up to 15% over budget is marked **Stretch**. More expensive areas are hidden unless you choose to show them.
+Areas without a matching figure remain in commute comparisons and show **No rent data**. FairStop never estimates a missing price from nearby stations. Asking rents are a guide to affordability. Availability can vary.
 
-The Python [router](backend/raptor.py) uses reverse RAPTOR, so one search per arrival time covers every station. FastAPI serves the results to a Next.js and TypeScript app with a MapLibre GL map.
+The repository includes a [CSV template](data/rents.example.csv). To enable rent comparisons, copy it to `data/rents.csv` if that file does not already exist, add published figures you have permission to use and restart the API. Git ignores the local file. See the [rent guide](data/coverage.md) for the data format and source limitations.
 
-## A few things to know
+## How FairStop ranks areas
 
-- The clock starts with an eight-minute walk to the station. You can change that assumption. Transfers default to a 400 m radius and a three-minute buffer. Walking time uses straight-line distance × 1.3 at 4.5 km/h. Check the actual crossing or station exit before relying on a shortcut.
-- Bus lines join the stops in order. The route number is a better guide than the exact minute. The default 1.3× traffic adjustment hasn’t been validated. Some metro departures are estimates based on how often trains run.
-- The suburban feed doesn’t flag Ladies Specials. FairStop filters known services using [published train numbers](https://railsafar.in/mumbai-local/ladies-special) and [Western line schedules](https://en.wikipedia.org/wiki/Western_line_%28Mumbai_Suburban_Railway%29#Ladies_Special). Renumbered services can slip through.
-- FairStop has no accounts or database. A shared plan lives in the part of the URL after `#`. Running a search sends the inputs to the API. Zooming in requests detailed tiles from OpenFreeMap.
+For a 9:30 arrival, the router checks three deadlines at 9:00, 9:15 and 9:30. Each person must have a feasible journey for at least two deadlines. FairStop uses the median travel time, counting a missed deadline or a trip over the commute limit as a failed attempt.
+
+| Ranking | Priority | Tie-breaker |
+| --- | --- | --- |
+| Fairest | Lowest maximum commute | Weekly group travel time |
+| Fastest | Lowest weekly group travel time | Longest individual commute |
+| Cheapest | Lowest typical monthly rent | Fairest ranking |
+| Balanced | Adjustable weights for longest commute (40%), weekly travel (30%) and rent (30%) | Fairest ranking |
+
+Weekly totals count one-way journeys to work or college, weighted by office days. Balanced scales each component across eligible areas with rent data. Lower scores rank higher.
+
+The Python [router](backend/raptor.py) uses reverse RAPTOR. A single search per person and arrival time covers every candidate station. FastAPI serves the results to a Next.js and TypeScript interface with a MapLibre GL map.
+
+## Assumptions and limitations
+
+- **Walking.** The default walk from home to the station is eight minutes. Transfers use a 400 m search radius and a three-minute buffer. Walking times assume 4.5 km/h over 1.3 times the straight-line distance. Actual paths may depend on crossings and station exits.
+- **Buses and metro.** Bus paths connect stops in order. Route numbers are more reliable than exact departure times. The default 1.3× traffic adjustment is unvalidated. Some metro times are estimated from service intervals.
+- **Local trains.** The feed lacks a dedicated Ladies Special flag. FairStop filters known services using [published train numbers](https://railsafar.in/mumbai-local/ladies-special) and [Western line schedules](https://en.wikipedia.org/wiki/Western_line_%28Mumbai_Suburban_Railway%29#Ladies_Special). Renumbered services may be missed.
+- **Privacy.** FairStop uses no accounts or database. Shared plans are encoded in the URL fragment. Searches send the inputs to the API. The map requests detailed tiles from OpenFreeMap at higher zoom levels.
 
 ## Licence and credits
 
@@ -94,10 +107,10 @@ The timetable data, map and other third-party assets have their own terms.
 
 | Source | Dates and terms |
 | --- | --- |
-| [TracksideTransport suburban rail][rail] | 28 Nov 2026 – 31 May 2027. An unofficial compilation of Central and Western Railway timetables. The feed database is under [ODbL 1.0][odbl]. Track geometry and coordinates © OpenStreetMap contributors. Station names, codes and line order come from Wikipedia contributors under [CC BY-SA 4.0][cc]. |
+| [TracksideTransport local trains][rail] | 28 Nov 2026 – 31 May 2027. An unofficial compilation of Central and Western Railway timetables. The feed database is under [ODbL 1.0][odbl]. Track geometry and coordinates © OpenStreetMap contributors. Station names, codes and line order come from Wikipedia contributors under [CC BY-SA 4.0][cc]. |
 | [BLRTransit buses][bus] | 20 Dec 2026 – 18 Jun 2027. Aayush Rai’s repository uses [MIT-0][mit0]. The feed covers BEST, KDMT, TMT, VVMT and NMMT. |
 | [India Metro via reclaim.city][metro] | 7 Dec 2026 – 7 Dec 2027. The catalogue lists ODbL for OpenStreetMap stations and tracks. It gives no separate licence for the MMOPL, MMMOCL, MMRCL and CIDCO timetables. |
-| [Ghar4Rent rent index, Mumbai][rent] | The [reference figures](data/coverage.md) are dated 25 Dec 2026. The [publisher][press] explains how to quote individual figures with credit. We couldn’t verify permission to redistribute the CSV. |
+| [Ghar4Rent rent index, Mumbai][rent] | The [reference figures](data/coverage.md) are dated 25 Dec 2026. The [publisher][press] explains how to quote individual figures with credit. Permission to redistribute the CSV remains unconfirmed. |
 | [OpenFreeMap][map] | Keep the map credits visible for [OpenMapTiles](https://openmaptiles.org/) and [© OpenStreetMap contributors][osm]. OpenStreetMap data uses ODbL 1.0. |
 | [Google Sans][font] and [Lucide](https://lucide.dev/license) | Google Sans uses SIL OFL 1.1. Lucide includes ISC and MIT notices. Keep the relevant notices when distributing bundled assets. |
 
@@ -117,9 +130,9 @@ If you host a public instance, check the metro and rent permissions first. For d
 
 ## Contributing
 
-Found a route that looks wrong? A station, travel date, arrival time and the route you expected make it much easier to reproduce. Please use a nearby landmark in place of a private address.
+For routing issues, include the station, travel date, arrival time and expected route. Use a nearby landmark in place of a private address.
 
-If you’re changing the router, add a test for the case you found. With the local data built, run the checks below.
+Include a regression test with routing changes. After building the local data, run the following checks.
 
 ```powershell
 .venv\Scripts\python.exe -m pytest -q
